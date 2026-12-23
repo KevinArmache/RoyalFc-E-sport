@@ -4,11 +4,13 @@ import { Crest } from "@/components/team/crest";
 import { ExampleBadge, exampleProps } from "@/components/team/example-badge";
 import { Badge } from "@/components/ui/badge";
 import { formatDay, formatTime } from "@/lib/format";
+import { contextOf } from "@/lib/matches";
 
 // L'affiche du prochain match, ou du match en cours.
 export function NextMatch({ match, team, timeZone, as: Heading = "h3" }) {
-  const { opponentName, opponentLogo, startsAt, status, competition, round, venue, isHome, scoreFor, scoreAgainst } = match;
+  const { opponentName, opponentLogo, startsAt, status, venue, isHome, scoreFor, scoreAgainst } = match;
   const live = status === "LIVE";
+  const context = contextOf(match);
   const club = { name: "Royal FC", crest: <Crest team={team} className="size-[clamp(4.5rem,18vw,13rem)]" /> };
   const rival = {
     name: opponentName,
@@ -59,9 +61,7 @@ export function NextMatch({ match, team, timeZone, as: Heading = "h3" }) {
               "Date à confirmer"
             )}
           </p>
-          {[competition, round].filter(Boolean).length > 0 && (
-            <p className="text-muted-foreground">{[competition, round].filter(Boolean).join(", ")}</p>
-          )}
+          {context && <p className="text-muted-foreground">{context}</p>}
           {venue && (
             <p className="flex items-center gap-1.5 text-muted-foreground">
               <MapPinIcon aria-hidden="true" className="size-4 shrink-0" />

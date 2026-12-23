@@ -1,9 +1,10 @@
 "use server";
 
 import { refresh, updateTag } from "next/cache";
+import { del } from "@vercel/blob";
 import { z } from "zod";
 import { getCollection } from "@/cms/collections";
-import { EXAMPLES } from "@/cms/examples";
+import { EXAMPLE_MEDIA_PREFIX, EXAMPLE_SLUGS, exampleContent } from "@/cms/examples";
 import { parseValues } from "@/cms/fields";
 import { cacheTagOf, getTable, TABLES } from "@/cms/tables";
 import { asAdmin } from "@/lib/admin-action";
@@ -138,7 +139,10 @@ export async function publishAllAction(key) {
 // Contenus d'exemple, clairement nommés comme tels, pour voir le site rempli avant les vrais.
 export async function addExamplesAction() {
   const result = await asAdmin("exemples", async (tx, session) => {
-    for (const { slug, rows } of EXAMPLES) {
+    // Avec leurs images, si elles ont déjà été envoyées dans la médiathèque (pnpm db:examples).
+    const medias = await tx.media.findMany({ where: { id: { startsWith: EXAMPLE_MEDIA_PREFIX } }, select: { id: true } });
+    const known = new Set(medias.map(({ id }) => id));
+    for (const { slug, rows } of exampleContent(new Date(), (id) => known.has(id))) {
       const { model } = getCollection(slug);
       await tx[model].createMany({
         data: rows.map((row, position) => ({ ...row, position, isExample: true, updatedById: session.user.id })),
@@ -151,8 +155,28 @@ export async function addExamplesAction() {
   return result;
 }
 
+// Relations d'un média. Un fichier d'exemple encore choisi quelque part reste dans la médiathèque.
+const MEDIA_RELATIONS = [
+  "playerPhotos", "staffPhotos", "opponentLogos", "standingLogos", "trophyImages", "gameCovers", "clipVideos", "clipPosters",
+  "articleCovers", "galleryItems", "sponsorLogos", "seoImages", "footballLogos", "footballLogosDark", "esportLogos", "esportLogosLight",
+];
+
+async function deleteUnusedExampleMedia(tx) {
+  const free = await tx.media.findMany({
+    where: { id: { startsWith: EXAMPLE_MEDIA_PREFIX }, ...Object.fromEntries(MEDIA_RELATIONS.map((relation) => [relation, { none: {} }])) },
+    select: { id: true, url: true },
+  });
+  // Les images d'un chapitre ou d'un article sont dans du JSON.
+  const [{ written }] = await tx.$queryRaw`
+    SELECT concat((SELECT string_agg(content::text, ' ') FROM page_section), (SELECT string_agg(body::text, ' ') FROM article)) AS written`;
+  const unused = free.filter(({ id }) => !written.includes(`"${id}"`));
+  if (unused.length > 0) await tx.media.deleteMany({ where: { id: { in: unused.map(({ id }) => id) } } });
+  return unused.map(({ url }) => url);
+}
+
 export async function deleteExamplesAction() {
-  const slugs = EXAMPLES.map(({ slug }) => slug).reverse();
+  const slugs = EXAMPLE_SLUGS.toReversed();
+  let files = [];
   const result = await asAdmin("retrait des exemples", async (tx) => {
     let total = 0;
     // À l'envers : un jeu ne part qu'après les joueurs et les tournois qui s'y rattachent.
@@ -161,9 +185,14 @@ export async function deleteExamplesAction() {
       total += count;
       await tx[getCollection(slug).model].deleteMany({ where: { isExample: true } });
     }
+    files = await deleteUnusedExampleMedia(tx);
     return total ? { success: "Exemples supprimés." } : { message: "Il n'y a plus d'exemple." };
   });
-  if (result.success) for (const slug of slugs) updateTag(cacheTagOf(slug));
+  if (result.success) {
+    for (const slug of slugs) updateTag(cacheTagOf(slug));
+    // Déjà retirés de la médiathèque : au pire, il reste des fichiers orphelins dans Blob.
+    if (files.length > 0) await del(files).catch((error) => console.error("[exemples] Suppression dans Blob impossible", error));
+  }
   refresh();
   return result;
 }

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { COLLECTIONS, getCollection } from "@/cms/collections";
-import { EXAMPLES } from "@/cms/examples";
+import { EXAMPLE_CHAPTERS, EXAMPLE_SLUGS, exampleContent, exampleMediaId } from "@/cms/examples";
 import { f, initialValues, parseValues, slugify, toFormValues } from "@/cms/fields";
 import { isSafeLink, isWebUrl } from "@/cms/links";
 import { MENU_ITEM_FIELDS, MENUS, defaultMenuItems } from "@/cms/menus";
@@ -190,13 +190,57 @@ describe("valeurs de départ", () => {
       for (const item of defaultMenuItems(menu)) expect(parseValues(MENU_ITEM_FIELDS, item).errors).toBeUndefined();
     }
   });
-  it("exemples : tous nommés comme tels", () => {
-    for (const { slug, rows } of EXAMPLES) {
+});
+
+describe("contenu provisoire", () => {
+  const NOW = new Date("2026-12-23T18:00:00Z");
+  const files = Object.keys(JSON.parse(readFileSync("assets/examples/media.json", "utf8")));
+  const known = new Set(files.map(exampleMediaId));
+  const content = exampleContent(NOW, (id) => known.has(id));
+
+  it("est nommé comme tel, et passe la validation du dashboard", () => {
+    for (const { slug, rows } of content) {
+      const { fields, refine } = getCollection(slug);
+      expect(new Set(rows.map(({ id }) => id)).size, slug).toBe(rows.length);
       for (const row of rows) {
         expect(row.id).toMatch(/^example-/);
-        expect(JSON.stringify(row).toLowerCase(), `${slug} ${row.id}`).toContain("exemple");
+        expect(JSON.stringify({ ...row, id: null }).toLowerCase(), `${slug} ${row.id}`).toContain("exemple");
+        // Un champ absent de l'exemple garde sa valeur de départ.
+        const given = fields.filter(({ name }) => row[name] !== undefined);
+        const { errors } = parseValues(fields, { ...initialValues(fields), ...toFormValues(given, row) }, { refine, timeZone: "Africa/Kinshasa" });
+        expect(errors, `${slug} ${row.id}`).toBeUndefined();
       }
     }
-    expect(COLLECTIONS.map(({ slug }) => slug)).toEqual(expect.arrayContaining(EXAMPLES.map(({ slug }) => slug)));
+    expect(EXAMPLE_SLUGS).toEqual(content.map(({ slug }) => slug));
+    expect(COLLECTIONS.map(({ slug }) => slug)).toEqual(expect.arrayContaining(EXAMPLE_SLUGS));
+  });
+
+  it("se tient : relations dans l'ordre, dates autour d'aujourd'hui, classement juste", () => {
+    const rowsOf = (slug) => content.find((entry) => entry.slug === slug).rows;
+    const targets = { gameId: "games", tournamentId: "tournaments", playerId: "players" };
+    for (const { slug, rows } of content) {
+      for (const row of rows) {
+        for (const [field, target] of Object.entries(targets)) {
+          if (!row[field]) continue;
+          expect(rowsOf(target).map(({ id }) => id), `${row.id} ${field}`).toContain(row[field]);
+          expect(EXAMPLE_SLUGS.indexOf(target), `${target} avant ${slug}`).toBeLessThan(EXAMPLE_SLUGS.indexOf(slug));
+        }
+      }
+    }
+    for (const { id, status = "SCHEDULED", startsAt } of rowsOf("matches")) expect(startsAt > NOW, id).toBe(status === "SCHEDULED");
+    const points = rowsOf("standings").map((row) => row.points);
+    expect(points).toEqual(points.toSorted((a, b) => b - a));
+    const sum = (field) => rowsOf("standings").reduce((total, row) => total + row[field], 0);
+    expect(sum("won")).toBe(sum("lost"));
+    expect(sum("goalsFor")).toBe(sum("goalsAgainst"));
+  });
+
+  it("n'appelle que des fichiers fournis, et se passe d'images si elles manquent", () => {
+    const used = new Set(JSON.stringify(content).match(/example-media-[\w-]+/g));
+    const chapters = Object.values(EXAMPLE_CHAPTERS).flatMap((images) => Object.values(images)).map(exampleMediaId);
+    expect([...known].filter((id) => !used.has(id) && !chapters.includes(id))).toEqual([]);
+    for (const id of chapters) expect(known, id).toContain(id);
+    for (const [page, images] of Object.entries(EXAMPLE_CHAPTERS)) for (const type of Object.keys(images)) expect(PAGES[page].sections).toHaveProperty(type);
+    expect(JSON.stringify(exampleContent(NOW))).not.toContain("example-media-");
   });
 });

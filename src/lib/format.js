@@ -11,6 +11,13 @@ export const formatDateTime = (date, timeZone = DEFAULT_TIME_ZONE) =>
 export const formatDay = (date, timeZone = DEFAULT_TIME_ZONE) =>
   new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone }).format(date);
 
+// « Du 12 au 14 mars 2027 », ou « 12 mars 2027 » pour un seul jour.
+export function formatRange(start, end, timeZone = DEFAULT_TIME_ZONE) {
+  const day = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone });
+  if (!end || day.format(start) === day.format(end)) return day.format(start);
+  return `Du ${day.formatRange(start, end).replace(/\s*[\u2013-]\s*/, " au ")}`;
+}
+
 // « 16:00 »
 export const formatTime = (date, timeZone = DEFAULT_TIME_ZONE) =>
   new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone }).format(date);

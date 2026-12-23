@@ -1,9 +1,9 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
-  CircleGeometry, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, Matrix4, PlaneGeometry, Quaternion, ShaderMaterial, Vector3,
+  CircleGeometry, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, Matrix4, Quaternion, ShaderMaterial, Vector3,
 } from "three";
-import { frame, shared } from "../frame";
+import { frame, poseOf, shared } from "../frame";
 import { useMatcaps, useModel } from "../models";
 import { MATCAP } from "../shaders";
 import { lerp, smooth } from "../math";
@@ -74,7 +74,8 @@ export function Cones() {
   const mesh = useRef(null);
 
   useFrame(() => {
-    const { pose, ball, portrait } = frame;
+    const pose = poseOf("football");
+    const { ball, portrait } = frame;
     const shown = Boolean(pose) && pose.cones > 0.004;
     mesh.current.visible = shown;
     if (!shown) return;
@@ -143,7 +144,7 @@ export function Goal() {
   );
 
   useFrame(() => {
-    const { pose } = frame;
+    const pose = poseOf("football");
     const shown = Boolean(pose) && pose.goal > 0.004;
     group.current.visible = shown;
     if (!shown) return;
@@ -208,7 +209,7 @@ export function Team() {
   }, []);
 
   useFrame(() => {
-    const { pose } = frame;
+    const pose = poseOf("football");
     const shown = Boolean(pose) && pose.team > 0.004;
     mesh.current.visible = shown;
     if (!shown) return;
@@ -263,7 +264,8 @@ export function Crown() {
   );
 
   useFrame(() => {
-    const { pose, ball } = frame;
+    const pose = poseOf("football");
+    const { ball } = frame;
     const shown = Boolean(pose) && pose.crown > 0.004;
     mesh.current.visible = shown;
     if (!shown) return;
@@ -273,86 +275,4 @@ export function Crown() {
   });
 
   return <mesh ref={mesh} geometry={geometry} material={material} renderOrder={4} />;
-}
-
-// --- Confettis -----------------------------------------------------------------------------------
-
-const confettiVertex = /* glsl */ `
-  attribute vec4 aSeed;
-  uniform float uTime, uProgress;
-  uniform vec3 uFrom;
-  varying float vShade, vLife;
-  void main() {
-    // Gerbe vers le haut, puis chute lente en tournoyant.
-    float t = uProgress * (2.6 + aSeed.w * 1.4);
-    float angle = aSeed.x * 6.28318;
-    float speed = 1.4 + aSeed.y * 3.4;
-    vec3 p = uFrom;
-    float drag = (1.0 - exp(-t * 1.5)) / 1.5;
-    p.x += cos(angle) * speed * drag * 1.8 + sin(uTime * 0.9 + aSeed.z * 20.0) * 0.18 * t;
-    p.z += sin(angle) * speed * drag;
-    p.y += (1.2 + aSeed.z * 3.4) * drag * 1.5 - 0.42 * t * t;
-    float spin = uTime * (1.4 + aSeed.y * 2.6) + aSeed.x * 40.0 + t * 5.0;
-    vec3 local = vec3(position.x * 0.075, position.y * 0.13 * cos(spin), position.y * 0.13 * sin(spin));
-    float roll = aSeed.z * 6.28 + spin * 0.4;
-    local.xy = mat2(cos(roll), sin(roll), -sin(roll), cos(roll)) * local.xy;
-    vShade = 0.62 + 0.38 * abs(cos(spin));
-    vLife = smoothstep(0.0, 0.05, uProgress) * (1.0 - smoothstep(0.86, 1.0, uProgress));
-    gl_Position = projectionMatrix * viewMatrix * vec4(p + local, 1.0);
-  }
-`;
-
-const confettiFragment = /* glsl */ `
-  uniform vec3 uInk, uPaper;
-  varying float vShade, vLife;
-  void main() {
-    if (vLife < 0.01) discard;
-    // Sur le fond inversé du palmarès, les confettis sont couleur papier.
-    gl_FragColor = vec4(mix(uInk, uPaper, vShade * vShade), vLife);
-  }
-`;
-
-const flake = new PlaneGeometry(1, 1);
-
-export function Confetti({ count = 190 }) {
-  const mesh = useRef(null);
-  const material = useMemo(
-    () =>
-      new ShaderMaterial({
-        vertexShader: confettiVertex,
-        fragmentShader: confettiFragment,
-        transparent: true,
-        depthWrite: false,
-        side: DoubleSide,
-        uniforms: {
-          uTime: shared.uTime,
-          uInk: shared.uInk,
-          uPaper: shared.uPaper,
-          uProgress: { value: 0 },
-          uFrom: { value: new Vector3() },
-        },
-      }),
-    [],
-  );
-
-  useLayoutEffect(() => {
-    const seeds = new Float32Array(count * 4);
-    let state = 77;
-    for (let i = 0; i < seeds.length; i += 1) {
-      state = (state * 16807) % 2147483647;
-      seeds[i] = state / 2147483647;
-    }
-    mesh.current.geometry.setAttribute("aSeed", new InstancedBufferAttribute(seeds, 4));
-  }, [count]);
-
-  useFrame(() => {
-    const { pose, ball } = frame;
-    const shown = Boolean(pose) && pose.confetti > 0.001 && pose.confetti < 0.999;
-    mesh.current.visible = shown;
-    if (!shown) return;
-    mesh.current.material.uniforms.uProgress.value = pose.confetti;
-    mesh.current.material.uniforms.uFrom.value.set(ball.x, ball.y + 1.1, ball.z);
-  });
-
-  return <instancedMesh ref={mesh} args={[flake, material, count]} frustumCulled={false} renderOrder={5} />;
 }

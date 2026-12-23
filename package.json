@@ -11,7 +11,8 @@
     "postinstall": "prisma generate",
     "db:migrate": "prisma migrate deploy",
     "db:roles": "node scripts/setup-db-roles.mjs",
-    "db:seed": "node prisma/seed.mjs"
+    "db:seed": "node prisma/seed.mjs",
+    "db:examples": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON prisma/examples.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "6.3.1",

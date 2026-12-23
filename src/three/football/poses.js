@@ -7,6 +7,7 @@
 //
 // enter : arrivée du chapitre, u : lecture des textes, v : action qui suit, leave : départ.
 
+import { anchorOf, createPoses, distanceFor, fit, pick } from "../framing";
 import {
   axisAngle, bump, easeIn, easeOut, lerp, multiply, ramp, rollingPath, slerp, smooth,
 } from "../math";
@@ -28,29 +29,18 @@ const REST = {
   shadow: 0, dots: 0, lane: 0, word: 0, cones: 0,
   // Terrain : tracé des lignes, joueurs, avancement des passes, but, filet.
   field: 0, draw: 0, spot: 0, team: 0, pass: 0, trace: 0, goal: 0, bulge: 0,
-  // Couronne et effets.
-  crown: 0, crownY: 0, crownTurn: 0, confetti: 0, shock: 0, streaks: 0, flash: 0,
+  // Couronne et effets. inverted : effets couleur papier, sur le fond d'encre du palmarès.
+  crown: 0, crownY: 0, crownTurn: 0, confetti: 0, shock: 0, streaks: 0, flash: 0, inverted: 0,
 };
 
 // La couronne imprimée regarde le spectateur, légèrement de trois quarts.
 const FACE = multiply(axisAngle(0, 1, 0, -0.42), axisAngle(1, 0, 0, 0.1));
 
-// Valeur en paysage, valeur en portrait.
-const pick = (view, landscape, portrait) => lerp(landscape, portrait, view.portrait);
-
-// Distance à laquelle un objet de rayon `radius` occupe `pixels` de rayon à l'écran.
-const distanceFor = (view, fov, pixels, radius = 1) =>
-  Math.hypot(view.height / 2 / Math.tan((fov * Math.PI) / 360) / pixels, 1) * radius;
-
-// Même chose avec le diamètre du ballon en part de la hauteur (paysage) ou de la largeur (portrait).
-const fit = (view, fov, landscape, portrait) =>
-  distanceFor(view, fov, pick(view, (landscape * view.visible) / 2, (portrait * view.width) / 2));
-
 // --- Ouverture : le ballon tient dans le cadre prévu par la page ---------------------------------
 
 function hero(_, view) {
   const fov = 26;
-  const anchor = view.anchor ?? { x: view.width * 0.5, y: view.visible * 0.4, r: Math.min(view.width, view.visible) * 0.3 };
+  const anchor = anchorOf(view);
   return {
     fov,
     dist: distanceFor(view, fov, anchor.r),
@@ -243,6 +233,7 @@ function honours({ enter, u, v }, view) {
     q: multiply(axisAngle(0, 1, 0, lerp(-1.4, 0.3, smooth(u * 0.75 + v * 0.25))), FACE),
     squash: 0.15 * bump(v, LANDING, LANDING + 0.14),
     crown: smooth(enter, 0.2, 0.8),
+    inverted: 1,
     crownY: landed ? CROWN_SEAT : lerp(lerp(6.2, 2.3, smooth(drop)), CROWN_SEAT, landing),
     crownTurn: lerp(-3.4, 0, smooth(drop * 0.8 + 0.2 * ramp(v, 0, LANDING))),
     shock: ramp(v, LANDING, LANDING + 0.42),
@@ -277,23 +268,8 @@ function join({ enter, u }, view) {
   };
 }
 
-const POSES = { hero, page, crowned, origins, training, competition, honours, join };
-export const hasPose = (type) => Object.hasOwn(POSES, type);
-
-export const poseAt = (type, phase, view) => ({ ...REST, ...POSES[type](phase, view) });
-
-// Décors propres à un chapitre : dans un fondu, celui qu'on quitte s'efface d'abord, celui qui arrive
-// n'apparaît qu'à la fin. Entre les deux, il ne reste que le ballon.
-const SCENERY = new Set(["shadow", "dots", "lane", "word", "cones", "field", "team", "goal", "crown"]);
-
-// Entre deux poses. La distance varie en proportion : un plongeon garde une vitesse régulière.
-export function mixPose(a, b, t) {
-  const result = {};
-  for (const key of Object.keys(a)) {
-    if (key === "q") result.q = slerp(a.q, b.q, t);
-    else if (SCENERY.has(key)) result[key] = Math.max(Math.min(a[key], b[key]), a[key] * (1 - smooth(t, 0, 0.35)), b[key] * smooth(t, 0.6, 1));
-    else if (key === "dist") result.dist = Math.exp(lerp(Math.log(a.dist), Math.log(b.dist), t));
-    else result[key] = lerp(a[key], b[key], t);
-  }
-  return result;
-}
+export const { hasPose, poseAt, mixPose } = createPoses({
+  rest: REST,
+  poses: { hero, page, crowned, origins, training, competition, honours, join },
+  scenery: new Set(["shadow", "dots", "lane", "word", "cones", "field", "team", "goal", "crown", "inverted"]),
+});

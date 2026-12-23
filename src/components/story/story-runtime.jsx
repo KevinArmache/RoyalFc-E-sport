@@ -6,7 +6,7 @@ import { clearStory, setStory, story } from "@/three/story";
 
 // Relie la page à la scène 3D : place de chaque chapitre dans le défilement, position du pointeur, et
 // textes animés au rythme de la lecture. word : mot peint au sol pendant l'entraînement.
-export function StoryRuntime({ word = "", chapters = [], children }) {
+export function StoryRuntime({ team, word = "", chapters = [], children }) {
   const rootRef = useRef(null);
 
   useEffect(() => {
@@ -23,10 +23,10 @@ export function StoryRuntime({ word = "", chapters = [], children }) {
         return { type: element.dataset.chapter, start, read: Math.min(Math.max(read, start), end), end };
       });
 
-      const box = root.querySelector("[data-ball-anchor]")?.getBoundingClientRect();
+      const box = root.querySelector("[data-scene-anchor]")?.getBoundingClientRect();
       const top = places.find(({ type }) => type === "hero")?.start ?? 0;
       const anchor = box ? { x: box.left + box.width / 2, y: box.top + scroll - top + box.height / 2, r: box.width / 2.24 } : null;
-      setStory({ chapters: places, anchor, visible, words: { training: word } });
+      setStory({ team, chapters: places, anchor, visible, words: { training: word } });
     }
 
     measure();
@@ -48,7 +48,7 @@ export function StoryRuntime({ word = "", chapters = [], children }) {
       stopEffects();
       clearStory();
     };
-  }, [word]);
+  }, [team, word]);
 
   return (
     <div ref={rootRef} className="relative">

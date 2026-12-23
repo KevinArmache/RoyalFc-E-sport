@@ -17,10 +17,12 @@ export const MENUS = {
   esport: {
     label: "Menu e-sport",
     items: [
-      ["Joueurs", "/esport#training"],
-      ["Tournois", "/esport#competition"],
-      ["Palmarès", "/esport#honours"],
-      ["Rejoindre", "/esport#join"],
+      ["Joueurs", "/esport/players"],
+      ["Tournois", "/esport/tournaments"],
+      ["Streams", "/esport/streams"],
+      ["Palmarès", "/esport/honours"],
+      ["Actualités", "/esport/news"],
+      ["Rejoindre", "/esport/join"],
     ],
   },
   footer: {

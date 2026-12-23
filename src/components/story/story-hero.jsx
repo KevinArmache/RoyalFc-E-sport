@@ -1,16 +1,17 @@
 import { SplitWords } from "@/components/fx/split-words";
 import { SectionButton } from "@/components/site/section-button";
-import { BallToy } from "@/components/story/ball-toy";
-import { BallStill } from "@/components/story/stills";
+import { SceneToy } from "@/components/story/scene-toy";
+import { HeroStill } from "@/components/story/stills";
 
-// Ouverture : le titre en très grand, le ballon passe devant. content : textes du dashboard.
-export function StoryHero({ content }) {
+// Ouverture : le titre en très grand, le ballon ou la manette passe devant. content : textes du
+// dashboard.
+export function StoryHero({ team, content }) {
   return (
     <section data-chapter="hero" className="relative isolate-auto -mt-header h-svh min-h-[34rem] overflow-clip">
       <div className="mx-auto grid h-full w-full max-w-wide grid-rows-[1fr_auto] px-5 pt-header pb-[max(1.5rem,4svh)] sm:px-8 wide:grid-cols-[1.15fr_1fr] wide:grid-rows-1 wide:items-center lg:px-10">
-        <BallToy className="wide:order-2">
-          <BallStill />
-        </BallToy>
+        <SceneToy team={team} className="wide:order-2">
+          <HeroStill team={team} />
+        </SceneToy>
         <div data-lift="" className="flex flex-col gap-5 text-center wide:gap-7 wide:text-left">
           <h1 className="text-[clamp(3.25rem,15.5vw,7rem)] leading-[0.88] font-extrabold tracking-tighter wide:text-[clamp(4rem,min(12.4vw,26svh),15rem)]">
             <SplitWords text={content.title} />{" "}

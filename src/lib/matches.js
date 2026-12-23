@@ -35,6 +35,10 @@ export function outcome({ scoreFor, scoreAgainst }) {
   return scoreFor > scoreAgainst ? { letter: "V", label: "Victoire" } : { letter: "D", label: "Défaite" };
 }
 
+// Ce qui situe un match : jeu, tournoi ou compétition, puis journée ou tour.
+export const contextOf = ({ game, tournament, competition, round }) =>
+  [game?.name, tournament?.name ?? competition, round].filter(Boolean).join(", ");
+
 // Classements groupés par compétition et par saison, le plus récent d'abord (ordre de la base).
 export function groupStandings(rows) {
   const tables = new Map();

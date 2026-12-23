@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { CanvasTexture, DoubleSide, NoColorSpace, PlaneGeometry, ShaderMaterial, Vector2 } from "three";
-import { frame, shared } from "../frame";
+import { DoubleSide, PlaneGeometry, ShaderMaterial, Vector2 } from "three";
+import { frame, poseOf, shared } from "../frame";
 import { LINES } from "../shaders";
-import { story, subscribeStory } from "../story";
+import { useWordTexture } from "../word";
 import { LANE, PASSES, PITCH } from "./poses";
 
 const plane = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
@@ -27,7 +27,6 @@ const base = { vertexShader, transparent: true, depthWrite: false, side: DoubleS
 const trainingFragment = /* glsl */ `
   uniform vec3 uInk;
   uniform float uDots, uLane, uWord;
-  uniform vec2 uCentre;
   uniform sampler2D uText;
   varying vec2 vGround;
   varying float vFar;
@@ -63,65 +62,27 @@ const trainingFragment = /* glsl */ `
   }
 `;
 
-// Mot peint au sol, étiré en longueur comme sur une route pour se lire au ras du sol.
-function paintWord(canvas, word) {
-  const context = canvas.getContext("2d");
-  context.clearRect(0, 0, canvas.width, canvas.height);
-  if (!word) return;
-  const family = getComputedStyle(document.body).fontFamily;
-  const size = 200;
-  context.font = `800 ${size}px ${family}`;
-  context.textAlign = "center";
-  context.textBaseline = "alphabetic";
-  const { width, actualBoundingBoxAscent: height } = context.measureText(word);
-  const wide = (canvas.width * 0.96) / width;
-  const tall = Math.min((canvas.height * 0.9) / height, wide * 5);
-  context.setTransform(wide, 0, 0, tall, canvas.width / 2, canvas.height / 2 + (height * tall) / 2);
-  context.fillText(word, 0, 0);
-  context.setTransform(1, 0, 0, 1, 0, 0);
-}
-
 export function TrainingGround() {
   const mesh = useRef(null);
-  const material = useMemo(() => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 1024;
-    canvas.height = 1024;
-    const text = new CanvasTexture(canvas);
-    text.colorSpace = NoColorSpace;
-    text.anisotropy = 8;
-    return new ShaderMaterial({
-      ...base,
-      fragmentShader: trainingFragment,
-      uniforms: {
-        uInk: shared.uInk,
-        uDots: { value: 0 },
-        uLane: { value: 0 },
-        uWord: { value: 0 },
-        uCentre: { value: new Vector2() },
-        uText: { value: text },
-      },
-    });
-  }, []);
-
-  useEffect(() => {
-    const text = material.uniforms.uText.value;
-    let painted = null;
-    const paint = () => {
-      const word = (story.words.training ?? "").toUpperCase();
-      if (word === painted) return;
-      painted = word;
-      document.fonts.ready.then(() => {
-        paintWord(text.image, word);
-        text.needsUpdate = true;
-      });
-    };
-    paint();
-    return subscribeStory(paint);
-  }, [material]);
+  const text = useWordTexture();
+  const material = useMemo(
+    () =>
+      new ShaderMaterial({
+        ...base,
+        fragmentShader: trainingFragment,
+        uniforms: {
+          uInk: shared.uInk,
+          uDots: { value: 0 },
+          uLane: { value: 0 },
+          uWord: { value: 0 },
+          uText: { value: text },
+        },
+      }),
+    [text],
+  );
 
   useFrame(() => {
-    const { pose } = frame;
+    const pose = poseOf("football");
     const shown = Boolean(pose) && pose.dots + pose.lane + pose.word > 0.004;
     mesh.current.visible = shown;
     if (!shown) return;
@@ -224,7 +185,7 @@ export function Pitch() {
   );
 
   useFrame(() => {
-    const { pose } = frame;
+    const pose = poseOf("football");
     const shown = Boolean(pose) && pose.field > 0.004;
     mesh.current.visible = shown;
     if (!shown) return;
@@ -284,7 +245,8 @@ export function BallShadow() {
   );
 
   useFrame(() => {
-    const { pose, ball } = frame;
+    const pose = poseOf("football");
+    const { ball } = frame;
     const shown = Boolean(pose) && pose.shadow > 0.004;
     mesh.current.visible = shown;
     if (!shown) return;

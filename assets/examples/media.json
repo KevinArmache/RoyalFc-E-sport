@@ -1,0 +1,237 @@
+{
+  "fb-1.webp": {
+    "alt": "Maillot noir numéro 1 porté par une silhouette",
+    "width": 900,
+    "height": 1230
+  },
+  "fb-2.webp": {
+    "alt": "Maillot noir numéro 2 porté par une silhouette",
+    "width": 900,
+    "height": 1230
+  },
+  "fb-3.webp": {
+    "alt": "Maillot noir numéro 3 porté par une silhouette",
+    "width": 900,
+    "height": 1230
+  },
+  "fb-4.webp": {
+    "alt": "Maillot noir numéro 4 porté par une silhouette",
+    "width": 900,
+    "height": 1230
+  },
+  "fb-5.webp": {
+    "alt": "Maillot noir numéro 5 vu de dos, porté par une silhouette",
+    "width": 900,
+    "height": 1230
+  },
+  "fb-6.webp": {
+    "alt": "Maillot noir numéro 6 porté par une silhouette",
+    "width": 900,
+    "height": 1230
+  },
+  "fb-7.webp": {
+    "alt": "Maillot noir numéro 7 porté par une silhouette",
+    "width": 900,
+    "height": 1230
+  },
+  "fb-8.webp": {
+    "alt": "Maillot noir numéro 8 porté par une silhouette",
+    "width": 900,
+    "height": 1230
+  },
+  "fb-9.webp": {
+    "alt": "Maillot noir numéro 9 vu de dos, porté par une silhouette",
+    "width": 900,
+    "height": 1230
+  },
+  "fb-10.webp": {
+    "alt": "Maillot noir numéro 10 porté par une silhouette",
+    "width": 900,
+    "height": 1230
+  },
+  "fb-11.webp": {
+    "alt": "Maillot noir numéro 11 porté par une silhouette",
+    "width": 900,
+    "height": 1230
+  },
+  "fbs-1.webp": {
+    "alt": "Silhouette en tenue d'entraîneur",
+    "width": 900,
+    "height": 1230
+  },
+  "fbs-2.webp": {
+    "alt": "Silhouette en tenue de préparateur physique",
+    "width": 900,
+    "height": 1230
+  },
+  "fbs-3.webp": {
+    "alt": "Silhouette en tenue de responsable d'équipe",
+    "width": 900,
+    "height": 1230
+  },
+  "es-1.webp": {
+    "alt": "Silhouette avec un casque et le maillot e-sport, de face",
+    "width": 900,
+    "height": 1230
+  },
+  "es-2.webp": {
+    "alt": "Silhouette avec un casque et le maillot e-sport, de trois quarts",
+    "width": 900,
+    "height": 1230
+  },
+  "es-3.webp": {
+    "alt": "Silhouette avec un casque et le maillot e-sport, vue d'en bas",
+    "width": 900,
+    "height": 1230
+  },
+  "es-4.webp": {
+    "alt": "Silhouette avec un casque et le maillot e-sport, de dos",
+    "width": 900,
+    "height": 1230
+  },
+  "es-5.webp": {
+    "alt": "Silhouette avec un casque et le maillot e-sport, le regard de côté",
+    "width": 900,
+    "height": 1230
+  },
+  "es-6.webp": {
+    "alt": "Silhouette avec un casque et le maillot e-sport, tournée vers la lumière",
+    "width": 900,
+    "height": 1230
+  },
+  "ess-1.webp": {
+    "alt": "Silhouette avec un casque et la tenue du staff e-sport",
+    "width": 900,
+    "height": 1230
+  },
+  "ess-2.webp": {
+    "alt": "Silhouette avec un casque et la tenue du staff e-sport, de face",
+    "width": 900,
+    "height": 1230
+  },
+  "crest-fb-a.webp": {
+    "alt": "Écusson de l'équipe exemple A",
+    "width": 320,
+    "height": 320
+  },
+  "crest-fb-b.webp": {
+    "alt": "Écusson de l'équipe exemple B",
+    "width": 320,
+    "height": 320
+  },
+  "crest-fb-c.webp": {
+    "alt": "Écusson de l'équipe exemple C",
+    "width": 320,
+    "height": 320
+  },
+  "crest-fb-d.webp": {
+    "alt": "Écusson de l'équipe exemple D",
+    "width": 320,
+    "height": 320
+  },
+  "crest-fb-e.webp": {
+    "alt": "Écusson de l'équipe exemple E",
+    "width": 320,
+    "height": 320
+  },
+  "crest-es-a.webp": {
+    "alt": "Écusson de l'équipe exemple A",
+    "width": 320,
+    "height": 320
+  },
+  "crest-es-b.webp": {
+    "alt": "Écusson de l'équipe exemple B",
+    "width": 320,
+    "height": 320
+  },
+  "crest-es-c.webp": {
+    "alt": "Écusson de l'équipe exemple C",
+    "width": 320,
+    "height": 320
+  },
+  "fb-night.webp": {
+    "alt": "Un ballon posé sur la pelouse, sous les projecteurs du stade",
+    "width": 1920,
+    "height": 1080
+  },
+  "fb-net.webp": {
+    "alt": "Le ballon au fond du filet",
+    "width": 1200,
+    "height": 1500
+  },
+  "fb-cones.webp": {
+    "alt": "Un ballon devant une ligne de plots, un matin de brume",
+    "width": 1600,
+    "height": 1067
+  },
+  "fb-corner.webp": {
+    "alt": "Le drapeau de corner à la couronne du club",
+    "width": 1200,
+    "height": 1500
+  },
+  "fb-board.webp": {
+    "alt": "Un tableau tactique et ses aimants numérotés",
+    "width": 1600,
+    "height": 1067
+  },
+  "fb-stadium.webp": {
+    "alt": "Un stade plein, la nuit, vu du ciel",
+    "width": 1920,
+    "height": 1080
+  },
+  "fb-trophy-2.webp": {
+    "alt": "Un trophée en forme de ballon argenté",
+    "width": 1200,
+    "height": 1200
+  },
+  "fb-trophy-3.webp": {
+    "alt": "Une médaille argentée et son ruban noir et blanc",
+    "width": 1200,
+    "height": 1200
+  },
+  "es-arena.webp": {
+    "alt": "Deux équipes face à face sur la scène d'une arène e-sport",
+    "width": 1920,
+    "height": 1080
+  },
+  "es-screen.webp": {
+    "alt": "Un joueur de dos devant son écran",
+    "width": 1600,
+    "height": 1067
+  },
+  "es-team.webp": {
+    "alt": "Cinq silhouettes en maillot e-sport, casque sur les oreilles",
+    "width": 1920,
+    "height": 1080
+  },
+  "sponsor-1.webp": {
+    "alt": "Sponsor exemple 1",
+    "width": 760,
+    "height": 200
+  },
+  "sponsor-2.webp": {
+    "alt": "Sponsor exemple 2",
+    "width": 760,
+    "height": 200
+  },
+  "sponsor-3.webp": {
+    "alt": "Sponsor exemple 3",
+    "width": 760,
+    "height": 200
+  },
+  "sponsor-4.webp": {
+    "alt": "Sponsor exemple 4",
+    "width": 760,
+    "height": 200
+  },
+  "sponsor-5.webp": {
+    "alt": "Sponsor exemple 5",
+    "width": 760,
+    "height": 200
+  },
+  "sponsor-6.webp": {
+    "alt": "Sponsor exemple 6",
+    "width": 760,
+    "height": 200
+  }
+}

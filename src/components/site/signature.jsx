@@ -11,7 +11,7 @@ export function Signature() {
       <span className="sr-only">du café</span>
       et
       <span className="inline-flex items-center gap-1.5">
-        du code
+
         <LaptopIcon />
       </span>
       par

@@ -4,29 +4,39 @@ import { splitIdeas } from "@/lib/ideas";
 import { cn } from "@/lib/utils";
 
 // Mise en page de chaque chapitre : côté du texte sur un écran large (la scène occupe l'autre), et
-// longueur de défilement laissée à l'action en 3D une fois le texte lu.
+// longueur de défilement laissée à l'action en 3D une fois le texte lu. Les poses de three/football et
+// three/esport suivent ces choix.
 const LAYOUTS = {
-  origins: { side: "left", action: "h-[150svh]" },
-  training: { side: "right", action: "h-[70svh]" },
-  competition: { side: "left", action: "h-[270svh]" },
-  honours: { side: "left", action: "h-[210svh]", invert: true },
-  join: { side: "left", action: "h-[60svh]" },
+  football: {
+    origins: { side: "left", action: "h-[150svh]" },
+    training: { side: "right", action: "h-[70svh]" },
+    competition: { side: "left", action: "h-[270svh]" },
+    honours: { side: "left", action: "h-[210svh]", invert: true },
+    join: { side: "left", action: "h-[60svh]" },
+  },
+  esport: {
+    origins: { side: "right", action: "h-[160svh]" },
+    training: { side: "left", action: "h-[110svh]" },
+    competition: { side: "right", action: "h-[270svh]" },
+    honours: { side: "left", action: "h-[190svh]" },
+    join: { side: "left", action: "h-[170svh]" },
+  },
 };
 
-export const isInverted = (type) => Boolean(LAYOUTS[type].invert);
+export const isInverted = (team, type) => Boolean(LAYOUTS[team][type].invert);
 
 // Un chapitre : le titre, puis une idée par écran, puis l'action. children : son contenu (effectif,
 // matchs...), qui vient recouvrir la scène.
-export function Chapter({ section: { type, content }, heading: Heading, children }) {
+export function Chapter({ team, section: { type, content }, heading: Heading, children }) {
   const { eyebrow, title, text, buttonLabel, buttonHref, shout } = content;
-  const { side, action, invert } = LAYOUTS[type];
+  const { side, action, invert } = LAYOUTS[team][type];
   const ideas = splitIdeas(text);
   const button = <SectionButton label={buttonLabel} href={buttonHref} />;
 
   return (
     <section id={type} className={cn("relative", invert && "fx-invert bg-background text-foreground")}>
       <div data-chapter={type} className="relative motion-reduce:wide:flex motion-reduce:wide:min-h-[85svh] motion-reduce:wide:items-center">
-        <ChapterStill type={type} side={side} />
+        <ChapterStill team={team} type={type} side={side} />
         <div data-read="" className="motion-reduce:w-full">
           <Step kind="title" side={side}>
             {eyebrow && <p className="text-xs font-bold tracking-[0.2em] text-primary-text uppercase">{eyebrow}</p>}
@@ -89,8 +99,8 @@ function Step({ kind, side, children }) {
   );
 }
 
-// Le cri du but, en géant, une fois l'écran envahi par l'encre. Ses 134svh commencent à 84 % de
-// l'action (voir competition dans three/football/poses.js).
+// Le cri du but ou de la victoire, en géant, une fois l'écran envahi. Ses 134svh commencent à 84 % de
+// l'action (voir competition dans les poses de three/football et three/esport).
 function Shout({ word }) {
   return (
     <div data-shout-zone="" className="fx-invert pointer-events-none absolute inset-x-0 bottom-0 h-[134svh]">

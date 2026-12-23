@@ -32,7 +32,8 @@ export function PlayerCard({ player, as: Heading = "h4", sizes, className }) {
 
       <div className="flex items-start justify-between gap-2">
         {number !== null && photo ? (
-          <span className="text-5xl leading-none font-extrabold tracking-tighter tabular-nums sm:text-6xl">{number}</span>
+          // Noir sur une photo claire, blanc sur une photo sombre, dans les deux thèmes.
+          <span className="text-5xl leading-none font-extrabold tracking-tighter text-white tabular-nums mix-blend-difference sm:text-6xl">{number}</span>
         ) : (
           <span />
         )}
@@ -45,7 +46,7 @@ export function PlayerCard({ player, as: Heading = "h4", sizes, className }) {
         // Le maillot occupe la hauteur restante : un nom sur deux lignes ne passe jamais dessus.
         <div className="relative my-2 min-h-0 flex-1 sm:my-3">
           <Jersey
-            number={number}
+            label={number}
             className="absolute inset-0 m-auto h-full max-w-full transition-transform duration-700 ease-spring group-hover:-translate-y-2 group-hover:-rotate-3"
           />
         </div>

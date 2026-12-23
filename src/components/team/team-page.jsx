@@ -1,23 +1,23 @@
 import { JsonLd } from "@/components/json-ld";
 import { PageIntro } from "@/components/site/page-intro";
-import { BallToy } from "@/components/story/ball-toy";
+import { SceneToy } from "@/components/story/scene-toy";
 import { Sheet } from "@/components/story/sheet";
-import { BallStill } from "@/components/story/stills";
+import { HeroStill } from "@/components/story/stills";
 import { StoryRuntime } from "@/components/story/story-runtime";
 import { getPageDefinition } from "@/cms/pages";
 import { getPageTexts } from "@/lib/content";
 import { breadcrumbJsonLd } from "@/lib/seo";
 import { TEAMS } from "@/lib/teams";
 
-// Cadre d'une sous-page d'équipe : le ballon 3D accompagne le titre, puis le contenu le recouvre.
-// page : clé de cms/pages.js. crowned : ballon couronné, au palmarès.
+// Cadre d'une sous-page d'équipe : le ballon ou la manette en 3D accompagne le titre, puis le contenu
+// le recouvre. page : clé de cms/pages.js. crowned : avec la couronne, au palmarès.
 export async function TeamPage({ team, page, crowned = false, children }) {
   const { intro } = await getPageTexts(page);
   const { label, path } = getPageDefinition(page);
   const { href, label: teamLabel } = TEAMS[team];
 
   return (
-    <StoryRuntime>
+    <StoryRuntime team={team}>
       <JsonLd data={breadcrumbJsonLd([{ label: teamLabel, path: href }, { label, path }])} />
       <PageIntro
         title={intro.title}
@@ -25,9 +25,9 @@ export async function TeamPage({ team, page, crowned = false, children }) {
         trail={[{ href, label: teamLabel }]}
         type={crowned ? "crowned" : "page"}
         scene={
-          <BallToy className="wide:order-2">
-            <BallStill crowned={crowned} />
-          </BallToy>
+          <SceneToy team={team} className="wide:order-2">
+            <HeroStill team={team} crowned={crowned} />
+          </SceneToy>
         }
       />
       <Sheet>

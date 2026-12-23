@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/admin/page-header";
 import { PreviewButton } from "@/components/admin/preview-button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { EXAMPLES } from "@/cms/examples";
+import { EXAMPLE_SLUGS } from "@/cms/examples";
 import { getTable, TABLES } from "@/cms/tables";
 import { requireAdmin, withAdmin } from "@/lib/dal";
 import { countPending, hasExamples } from "@/lib/publish";
@@ -30,7 +30,7 @@ export default async function OverviewPage() {
     return {
       counts: row,
       pending: await countPending(tx),
-      examples: await hasExamples(tx, EXAMPLES.map(({ slug }) => getTable(slug))),
+      examples: await hasExamples(tx, EXAMPLE_SLUGS.map(getTable)),
     };
   });
   const waiting = TABLES.filter(({ key }) => pending[key]);
@@ -106,7 +106,7 @@ export default async function OverviewPage() {
             <ConfirmButton
               action={deleteExamplesAction}
               title="Supprimer tous les exemples ?"
-              description="Seuls les contenus marqués « Exemple » sont supprimés, du site comme du dashboard. Les vôtres restent."
+              description="Seuls les contenus marqués « Exemple » sont supprimés, du site comme du dashboard, avec leurs images. Les vôtres restent, ainsi que les textes et les images des chapitres."
               confirmLabel="Supprimer les exemples"
               variant="outline"
             >

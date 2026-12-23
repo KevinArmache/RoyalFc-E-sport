@@ -6,7 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 //
 //   data-step      écran de texte d'un chapitre (« title » ou « idea »)
 //   data-lift      s'efface en montant quand on quitte l'ouverture
-//   data-shout     mot géant dans le rond d'encre, après le but
+//   data-shout     mot géant dans le rond de couleur, après le but ou la victoire
 //   data-strip     bande qui défile de côté pendant que la page descend
 //   data-stack     cartes qui s'empilent
 //   data-frame     image qui s'ouvre jusqu'aux bords de l'écran
@@ -103,7 +103,7 @@ function lift(text, beside) {
   );
 }
 
-// Arrive avec le rond d'encre (voir competition dans three/football/poses.js et chapter.jsx).
+// Arrive avec le rond de couleur (voir competition dans les poses de three/, et chapter.jsx).
 function shout(word) {
   gsap.fromTo(
     word,

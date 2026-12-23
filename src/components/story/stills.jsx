@@ -2,15 +2,21 @@ import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { CLUB, PASSES, PITCH, RIVALS } from "@/three/football/poses";
 
-// Images fixes tirées de la scène 3D (assets/3d/README.md). Le ballon tient sa place pendant que la
-// scène se charge. Les autres racontent chaque chapitre quand l'appareil ne peut pas l'afficher, ou
-// que les animations sont coupées. Cachées, elles ne sont pas téléchargées.
+// Images fixes tirées de la scène 3D (assets/3d/README.md). Celle de l'ouverture tient la place du
+// ballon ou de la manette pendant que la scène se charge. Les autres racontent chaque chapitre quand
+// l'appareil ne peut pas l'afficher, ou que les animations sont coupées. Cachées, elles ne sont pas
+// téléchargées.
+
+const HEROES = {
+  football: ["ball", "crowned"],
+  esport: ["pad", "pad-crowned"],
+};
 
 // Même cadrage que les poses hero et crowned : la 3D prend le relais sans saut.
-export function BallStill({ crowned = false }) {
+export function HeroStill({ team, crowned = false }) {
   return (
     <Image
-      src={crowned ? "/stills/crowned.webp" : "/stills/ball.webp"}
+      src={`/stills/${HEROES[team][crowned ? 1 : 0]}.webp`}
       alt=""
       width={1200}
       height={1200}
@@ -36,26 +42,50 @@ const Still = ({ name, width = 1200, height, className }) => (
 // Bords fondus, là où le décor continue hors du cadre.
 const FADED = "mask-[radial-gradient(closest-side,#000_62%,transparent)]";
 
+// Une version par thème : le décor y prend les couleurs de la page.
+const Themed = ({ name, height, className }) => (
+  <>
+    <Still name={`${name}-light`} height={height} className={cn(className, "dark:hidden")} />
+    <Still name={`${name}-dark`} height={height} className={cn(className, "hidden dark:block")} />
+  </>
+);
+
+const Halo = () => <div className="absolute inset-[8%] rounded-full bg-radial from-primary/35 to-transparent to-65%" />;
+
 const STILLS = {
-  origins: <Still name="burst" height={1063} className={FADED} />,
-  training: (
-    <>
-      <Still name="lane-light" height={792} className={cn(FADED, "dark:hidden")} />
-      <Still name="lane-dark" height={792} className={cn(FADED, "hidden dark:block")} />
-    </>
-  ),
-  competition: <PitchDrawing className="h-full max-w-full [transform:perspective(70rem)_rotateX(34deg)_rotateZ(-13deg)]" />,
-  honours: <Still name="crowned" height={1200} />,
-  join: (
-    <>
-      <div className="absolute inset-x-[14%] bottom-[2%] h-[16%] rounded-[50%] bg-radial from-foreground/45 to-transparent to-70%" />
-      <Still name="ball" height={1200} className="relative h-[92%]" />
-    </>
-  ),
+  football: {
+    origins: <Still name="burst" height={1063} className={FADED} />,
+    training: <Themed name="lane" height={792} className={FADED} />,
+    competition: <PitchDrawing className="h-full max-w-full [transform:perspective(70rem)_rotateX(34deg)_rotateZ(-13deg)]" />,
+    honours: <Still name="crowned" height={1200} />,
+    join: (
+      <>
+        <div className="absolute inset-x-[14%] bottom-[2%] h-[16%] rounded-[50%] bg-radial from-foreground/45 to-transparent to-70%" />
+        <Still name="ball" height={1200} className="relative h-[92%]" />
+      </>
+    ),
+  },
+  esport: {
+    origins: <Still name="pad-parts" height={1064} />,
+    training: <Themed name="track" height={1100} />,
+    competition: <Themed name="duel" height={900} />,
+    honours: (
+      <>
+        <Halo />
+        <Still name="pad-crowned" height={1200} className="relative" />
+      </>
+    ),
+    join: (
+      <>
+        <Halo />
+        <Still name="pad" height={1200} className="relative" />
+      </>
+    ),
+  },
 };
 
 // side : côté du texte sur un écran large, l'image prend l'autre. Sur téléphone, elle est au-dessus.
-export function ChapterStill({ type, side }) {
+export function ChapterStill({ team, type, side }) {
   return (
     <div
       aria-hidden="true"
@@ -68,7 +98,7 @@ export function ChapterStill({ type, side }) {
           side === "left" ? "wide:ml-auto" : "wide:mr-auto",
         )}
       >
-        <div className="fx-still relative flex size-full items-center justify-center">{STILLS[type]}</div>
+        <div className="fx-still relative flex size-full items-center justify-center">{STILLS[team][type]}</div>
       </div>
     </div>
   );

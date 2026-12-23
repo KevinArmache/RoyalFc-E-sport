@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { PAGES } from "@/cms/pages";
 import { splitIdeas } from "@/lib/ideas";
-import { CROWN_SEAT, hasPose, mixPose, poseAt } from "@/three/football/poses";
+import * as esport from "@/three/esport/poses";
+import * as football from "@/three/football/poses";
 import { locate } from "@/three/story";
 
 describe("une idée par écran", () => {
@@ -48,7 +49,7 @@ describe("chapitre affiché selon le défilement", () => {
   });
 });
 
-describe("mise en scène", () => {
+describe.each(Object.entries({ football, esport }))("mise en scène, %s", (team, { CROWN_SEAT, hasPose, mixPose, poseAt }) => {
   const VIEWS = {
     ordinateur: { width: 1440, height: 900, visible: 900, portrait: 0, anchor: { x: 1000, y: 450, r: 280 } },
     téléphone: { width: 390, height: 844, visible: 760, portrait: 1, anchor: { x: 195, y: 300, r: 150 } },
@@ -65,7 +66,7 @@ describe("mise en scène", () => {
       return phase({ u: 1, v: 1, leave: t });
     }).slice(part > 0 ? 1 : 0),
   );
-  const types = Object.keys(PAGES.football.sections);
+  const types = Object.keys(PAGES[team].sections);
 
   it("chaque chapitre de la page a une pose", () => {
     for (const type of [...types, "page", "crowned"]) expect(hasPose(type), type).toBe(true);
@@ -74,36 +75,32 @@ describe("mise en scène", () => {
 
   it.each(Object.keys(VIEWS).flatMap((view) => types.map((type) => [type, view])))("%s sur %s : des valeurs justes et aucun saut", (type, name) => {
     let last = null;
+    const problems = [];
+    const check = (ok, what, step) => ok || problems.push(`${what} ${JSON.stringify(step)}`);
     for (const step of journey) {
       const pose = poseAt(type, step, VIEWS[name]);
-      const { q, ...rest } = pose;
-      for (const [key, value] of Object.entries(rest)) expect(Number.isFinite(value), `${key} ${JSON.stringify(step)}`).toBe(true);
-      expect(Math.hypot(...q)).toBeCloseTo(1, 4);
-      expect(pose.dist).toBeGreaterThan(1);
-      expect(pose.size).toBeGreaterThan(0);
+      // Rotations : l'objet, et l'adversaire à l'e-sport.
+      const { q, rq = q, ...rest } = pose;
+      for (const [key, value] of Object.entries(rest)) check(Number.isFinite(value), `nombre ${key}`, step);
+      for (const turn of [q, rq]) check(Math.abs(Math.hypot(...turn) - 1) < 1e-4, "rotation", step);
+      check(pose.dist > 0.3 && pose.size > 0, "distance", step);
       if (last) {
-        // Un quatre-centième du parcours ne fait jamais bouger le ballon ou la caméra d'un coup. Au
+        // Un quatre-centième du parcours ne fait jamais bouger l'objet ou la caméra d'un coup. Au
         // loin, le même trajet compte moins à l'écran.
         const reach = pose.dist + Math.hypot(pose.bx - pose.tx, pose.bz - pose.tz);
         const moved = Math.hypot(pose.bx - last.bx, pose.by - last.by, pose.bz - last.bz) / reach;
-        expect(moved, `ballon ${JSON.stringify(step)}`).toBeLessThan(0.06);
-        expect(Math.abs(Math.log(pose.dist / last.dist)), `caméra ${JSON.stringify(step)}`).toBeLessThan(0.06);
-        for (const key of ["px", "py", "yaw", "pitch"]) expect(Math.abs(pose[key] - last[key]), `${key} ${JSON.stringify(step)}`).toBeLessThan(0.03);
+        check(moved < 0.06, "saut de l'objet", step);
+        check(Math.abs(Math.log(pose.dist / last.dist)) < 0.06, "saut de la caméra", step);
+        for (const key of ["px", "py", "yaw", "pitch"]) check(Math.abs(pose[key] - last[key]) < 0.03, `saut ${key}`, step);
       }
       last = pose;
     }
+    expect(problems).toEqual([]);
   });
 
-  it("la couronne finit posée sur le ballon", () => {
+  it("la couronne tombe de haut, puis reste posée", () => {
     expect(poseAt("honours", phase({ u: 1, v: 1 }), VIEWS.ordinateur)).toMatchObject({ crown: 1, crownY: CROWN_SEAT });
-    expect(poseAt("honours", phase({ enter: 0 }), VIEWS.ordinateur).crownY).toBeGreaterThan(4);
-  });
-
-  it("le ballon finit dans le but", () => {
-    const { bz, bx, bulge } = poseAt("competition", phase({ u: 1, v: 1 }), VIEWS.ordinateur);
-    expect(bz).toBeLessThan(-36);
-    expect(Math.abs(bx)).toBeLessThan(12);
-    expect(bulge).toBeGreaterThan(0);
+    expect(poseAt("honours", phase({ enter: 0 }), VIEWS.ordinateur).crownY).toBeGreaterThan(CROWN_SEAT + 3);
   });
 
   it("un fondu part d'une pose et arrive à l'autre", () => {
@@ -112,5 +109,27 @@ describe("mise en scène", () => {
       expect(mixPose(a, b, 0)[key], key).toBeCloseTo(a[key]);
       expect(mixPose(a, b, 1)[key], key).toBeCloseTo(b[key]);
     }
+  });
+});
+
+describe("temps forts", () => {
+  const view = { width: 1440, height: 900, visible: 900, portrait: 0, anchor: null };
+  const end = { enter: 1, u: 1, v: 1, leave: 0 };
+
+  it("football : le ballon finit dans le but", () => {
+    const { bz, bx, bulge } = football.poseAt("competition", end, view);
+    expect(bz).toBeLessThan(-36);
+    expect(Math.abs(bx)).toBeLessThan(12);
+    expect(bulge).toBeGreaterThan(0);
+  });
+  it("e-sport : la manette se monte, l'adversaire éclate, la caméra entre dans Start", () => {
+    expect(esport.poseAt("origins", { ...end, enter: 0, u: 0, v: 0 }, view).explode).toBe(1);
+    expect(esport.poseAt("origins", end, view)).toMatchObject({ explode: 0, light: 1, trace: 1 });
+    expect(esport.poseAt("competition", { ...end, v: 0 }, view)).toMatchObject({ rival: 1, burst: 0, bars: 1 });
+    expect(esport.poseAt("competition", end, view)).toMatchObject({ burst: 1, flash: 1, bars: 0 });
+    const dive = esport.poseAt("join", end, view);
+    expect(dive.portal).toBe(1);
+    expect(dive.dist).toBeLessThan(0.5);
+    expect([dive.px, dive.py]).toEqual([0.5, 0.5]);
   });
 });

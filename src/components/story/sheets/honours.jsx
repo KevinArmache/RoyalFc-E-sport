@@ -1,20 +1,25 @@
+import { ClipWall } from "@/components/esport/clip-wall";
 import { reveal } from "@/components/fx/reveal";
 import { SheetBlock } from "@/components/story/sheet";
 import { BlockHeader } from "@/components/team/block-header";
 import { ExpandingGallery } from "@/components/team/expanding-gallery";
 import { NewsCard } from "@/components/team/news-card";
 import { TrophyStack } from "@/components/team/trophy-stack";
+import { clipItem } from "@/lib/clips";
 import { getTimeZone } from "@/lib/content";
-import { getGallery, getNews, getTrophies } from "@/lib/team-content";
+import { getClips, getGallery, getNews, getTrophies } from "@/lib/team-content";
 import { cn } from "@/lib/utils";
 
 const TROPHIES = 5;
 const PICTURES = 6;
+const CLIPS = 5;
 
-// Les trophées, la galerie et les actualités, après le chapitre Palmarès.
+// Les trophées, les clips (e-sport), la galerie et les actualités, après le chapitre Palmarès.
 export async function honoursBlocks(team) {
   const id = team.toUpperCase();
-  const [trophies, gallery, news, timeZone] = await Promise.all([getTrophies(id), getGallery(id), getNews(id), getTimeZone()]);
+  const [trophies, clips, gallery, news, timeZone] = await Promise.all([
+    getTrophies(id), team === "esport" ? getClips() : [], getGallery(id), getNews(id), getTimeZone(),
+  ]);
   const pictures = gallery.filter(({ media }) => media.kind === "IMAGE");
 
   return [
@@ -28,6 +33,12 @@ export async function honoursBlocks(team) {
           linkLabel="Tout le palmarès"
         />
         <TrophyStack trophies={trophies.slice(0, TROPHIES)} />
+      </SheetBlock>
+    ),
+    clips.length > 0 && (
+      <SheetBlock key="clips" labelledBy="clips-title">
+        <BlockHeader id="clips-title" title="Les clips" count={clips.length} href="/esport/streams#clips" linkLabel="Tous les clips" />
+        <ClipWall clips={clips.slice(0, CLIPS).map(clipItem)} />
       </SheetBlock>
     ),
     pictures.length > 0 && (

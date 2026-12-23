@@ -1,5 +1,6 @@
 import { getPageDefinition } from "@/cms/pages";
 import { getSeo, getSettings } from "@/lib/content";
+import { contextOf } from "@/lib/matches";
 import { siteUrl } from "@/lib/site-url";
 import { TEAMS } from "@/lib/teams";
 
@@ -95,7 +96,7 @@ export const breadcrumbJsonLd = (trail) => ({
 const real = (rows) => rows.filter(({ isExample }) => !isExample);
 
 export function rosterJsonLd(id, players, staff) {
-  const athlete = real(players).map(({ name }) => ({ "@type": "Person", name }));
+  const athlete = real(players).map(({ name, nickname }) => ({ "@type": "Person", name, ...(nickname && { alternateName: nickname }) }));
   const coach = real(staff).map(({ name, role }) => ({ "@type": "Person", name, jobTitle: role }));
   if (athlete.length === 0 && coach.length === 0) return null;
   const team = TEAMS[id];
@@ -110,6 +111,12 @@ export function rosterJsonLd(id, players, staff) {
   };
 }
 
+// Lieu d'un évènement : une salle, un stade, ou une adresse web s'il se joue « en ligne ».
+const placeOf = (place, url) =>
+  /en ligne|online/i.test(place)
+    ? { eventAttendanceMode: "https://schema.org/OnlineEventAttendanceMode", location: { "@type": "VirtualLocation", url } }
+    : { eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode", location: { "@type": "Place", name: place, address: place } };
+
 // Matchs à venir. Google demande une date et un lieu : sans eux, le match n'est pas annoncé.
 export function matchesJsonLd(id, matches) {
   const team = TEAMS[id];
@@ -117,21 +124,61 @@ export function matchesJsonLd(id, matches) {
   if (events.length === 0) return null;
   return {
     "@context": "https://schema.org",
-    "@graph": events.map(({ opponentName, startsAt, venue, isHome, status, competition }) => {
+    "@graph": events.map((match) => {
+      const { opponentName, startsAt, venue, isHome, status, tournament } = match;
       const club = { "@type": "SportsTeam", "@id": `${siteUrl}${team.href}#team`, name: team.name };
       const rival = { "@type": "SportsTeam", name: opponentName };
+      const [home, away] = id === "esport" || isHome ? [club, rival] : [rival, club];
+      const description = contextOf(match);
       return {
         "@type": "SportsEvent",
-        name: isHome ? `Royal FC contre ${opponentName}` : `${opponentName} contre Royal FC`,
+        name: home === club ? `Royal FC contre ${opponentName}` : `${opponentName} contre Royal FC`,
         startDate: startsAt.toISOString(),
         eventStatus: `https://schema.org/${status === "POSTPONED" ? "EventPostponed" : "EventScheduled"}`,
-        eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
-        location: { "@type": "Place", name: venue, address: venue },
-        homeTeam: isHome ? club : rival,
-        awayTeam: isHome ? rival : club,
-        ...(competition && { description: competition }),
+        ...placeOf(venue, tournament?.url || `${siteUrl}${team.href}/streams`),
+        // À l'e-sport, personne ne reçoit.
+        ...(id === "esport" ? { competitor: [club, rival] } : { homeTeam: home, awayTeam: away }),
+        ...(description && { description }),
       };
     }),
+  };
+}
+
+// Tournois à venir ou en cours, aux mêmes conditions.
+export function tournamentsJsonLd(tournaments) {
+  const events = real(tournaments).filter(({ startsAt, location }) => startsAt && location);
+  if (events.length === 0) return null;
+  return {
+    "@context": "https://schema.org",
+    "@graph": events.map(({ name, game, organizer, startsAt, endsAt, location, url }) => ({
+      "@type": "SportsEvent",
+      name,
+      sport: game.name,
+      startDate: startsAt.toISOString(),
+      ...(endsAt && { endDate: endsAt.toISOString() }),
+      eventStatus: "https://schema.org/EventScheduled",
+      ...placeOf(location, url || `${siteUrl}${TEAMS.esport.href}/tournaments`),
+      ...(organizer && { organizer: { "@type": "Organization", name: organizer } }),
+      ...(url && { url }),
+      competitor: { "@id": `${siteUrl}${TEAMS.esport.href}#team` },
+    })),
+  };
+}
+
+// Clips. Google demande une image et une date.
+export function clipsJsonLd(clips) {
+  const videos = real(clips).filter(({ poster, video }) => poster || video?.posterUrl);
+  if (videos.length === 0) return null;
+  return {
+    "@context": "https://schema.org",
+    "@graph": videos.map(({ title, url, video, poster, game, createdAt }) => ({
+      "@type": "VideoObject",
+      name: title,
+      description: game ? `${title}, un clip de Royal FC E-sport sur ${game.name}.` : `${title}, un clip de Royal FC E-sport.`,
+      thumbnailUrl: [poster?.url ?? video.posterUrl],
+      uploadDate: createdAt.toISOString(),
+      ...(video ? { contentUrl: video.url } : { url }),
+    })),
   };
 }
 

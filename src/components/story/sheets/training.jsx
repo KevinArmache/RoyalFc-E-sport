@@ -1,17 +1,26 @@
 import Link from "next/link";
 import { ArrowRightIcon } from "lucide-react";
+import { groupByGame, Roster } from "@/components/esport/roster";
 import { SheetBlock } from "@/components/story/sheet";
 import { BlockHeader } from "@/components/team/block-header";
 import { PlayerCard } from "@/components/team/player-card";
 import { StaffGrid } from "@/components/team/staff-grid";
-import { getPlayers, getStaff } from "@/lib/team-content";
+import { getGames, getPlayers, getStaff } from "@/lib/team-content";
 
-// L'effectif et le staff, après le chapitre Entraînement.
+// Les joueurs et le staff, après le chapitre Entraînement : l'effectif de football en bande, ou
+// l'écran de choix du joueur, classé par jeu.
 export async function trainingBlocks(team) {
   const id = team.toUpperCase();
-  const [players, staff] = await Promise.all([getPlayers(id), getStaff(id)]);
+  const esport = team === "esport";
+  const [players, staff, games] = await Promise.all([getPlayers(id), getStaff(id), esport ? getGames() : []]);
   return [
-    players.length > 0 && <SquadStrip key="squad" players={players} href={`/${team}/squad`} />,
+    players.length > 0 && !esport && <SquadStrip key="squad" players={players} href="/football/squad" />,
+    players.length > 0 && esport && (
+      <SheetBlock key="players" labelledBy="players-title">
+        <BlockHeader id="players-title" title="Choisissez votre joueur" count={players.length} href="/esport/players" linkLabel="Tous les joueurs" />
+        <Roster label="Joueurs de l'équipe" groups={groupByGame(players, games)} />
+      </SheetBlock>
+    ),
     staff.length > 0 && (
       <SheetBlock key="staff" labelledBy="staff-title" className="pt-4 sm:pt-4 lg:pt-4">
         <BlockHeader id="staff-title" title="Le staff" />

@@ -26,13 +26,13 @@ export async function Story({ team }) {
     .map(({ type, content }) => ({ id: type, label: content.eyebrow || SECTION_TYPES[type].label }));
 
   return (
-    <StoryRuntime word={training?.content.eyebrow} chapters={chapters}>
+    <StoryRuntime team={team} word={training?.content.eyebrow} chapters={chapters}>
       {sections.map((section, index) => {
         const heading = !hasHero && index === 0 ? "h1" : "h2";
-        if (section.type === "hero") return <StoryHero key={section.id} content={section.content} />;
+        if (section.type === "hero") return <StoryHero key={section.id} team={team} content={section.content} />;
         if (section.type === "text") return <FreeBlock key={section.id} section={section} heading={heading} />;
         return (
-          <Chapter key={section.id} section={section} heading={heading}>
+          <Chapter key={section.id} team={team} section={section} heading={heading}>
             <ChapterSheet team={team} type={section.type} image={section.image} />
           </Chapter>
         );
@@ -44,8 +44,9 @@ export async function Story({ team }) {
 async function ChapterSheet({ team, type, image }) {
   const blocks = (await BLOCKS[type]?.(team)) ?? [];
   if (!image && blocks.length === 0) return null;
-  // Après le but, l'encre a envahi l'écran : la feuille des matchs garde ce fond.
-  const invert = type === "competition" || isInverted(type);
+  // Après le but ou le coup final, l'encre ou l'ambre a envahi l'écran : la feuille des matchs garde
+  // ce fond.
+  const invert = type === "competition" || isInverted(team, type);
   return (
     <Sheet invert={invert}>
       {image && <StoryPicture media={image} />}

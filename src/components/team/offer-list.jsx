@@ -9,7 +9,7 @@ export function OfferList({ offers, team, timeZone, as: Heading = "h4", detailed
   return (
     <ul className="border-t border-border">
       {offers.map((offer) => {
-        const { id, title, role, description, requirements, closesAt, isExample } = offer;
+        const { id, title, game, role, description, requirements, closesAt, isExample } = offer;
         return (
           <li key={id} {...exampleProps(offer)} {...reveal} className="group relative isolate border-b border-border">
             <span aria-hidden="true" className="absolute inset-0 -z-10 origin-bottom scale-y-0 bg-primary transition-transform duration-500 ease-expo group-hover:scale-y-100 group-has-focus-visible:scale-y-100" />
@@ -21,6 +21,7 @@ export function OfferList({ offers, team, timeZone, as: Heading = "h4", detailed
                   </Link>
                 </Heading>
                 <p className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-semibold opacity-75 sm:text-base">
+                  {game && <span>{game.name}</span>}
                   {role && <span>{role}</span>}
                   {closesAt && (
                     <span>

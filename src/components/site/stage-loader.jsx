@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { Component, useEffect, useState } from "react";
+import { loadScene } from "@/three/scenes";
 import { story, subscribeStory } from "@/three/story";
 
 // Scène 3D : environ 300 Ko de code, chargés seulement après la page, si l'appareil s'y prête et si
@@ -26,6 +27,8 @@ function canRender3D() {
 const mark = (state) => {
   document.documentElement.dataset.stage = state;
 };
+const markReady = () => mark("on");
+const markWait = () => mark("wait");
 
 // Réseau coupé pendant le chargement d'un modèle, carte graphique capricieuse : la 3D s'efface, et la
 // page garde ses images fixes au lieu d'afficher une erreur.
@@ -54,12 +57,16 @@ export function StageLoader() {
       mark("off");
       return;
     }
-    mark("wait");
+    markWait();
 
     let idle = 0;
     const start = () => {
       if (idle || story.chapters.length === 0 || document.readyState !== "complete") return;
-      const run = () => setShow(true);
+      const run = () => {
+        // En même temps que le canvas, sans attendre qu'il la demande. Un échec sera signalé par lui.
+        loadScene[story.team]().catch(() => {});
+        setShow(true);
+      };
       // Safari n'a pas requestIdleCallback.
       idle = window.requestIdleCallback ? window.requestIdleCallback(run, { timeout: 1500 }) : window.setTimeout(run, 200);
     };
@@ -78,7 +85,8 @@ export function StageLoader() {
   return (
     <StageBoundary>
       <Stage
-        onReady={() => mark("on")}
+        onReady={markReady}
+        onWait={markWait}
         onLost={() => {
           mark("off");
           setShow(false);

@@ -47,7 +47,7 @@ export const SECTION_TYPES = {
     label: "Compétition",
     fields: [
       ...chapterFields,
-      f.text("shout", "Cri du but", { max: 14, blank: true, hint: "Écrit en géant quand le ballon entre dans le filet." }),
+      f.text("shout", "Cri de victoire", { max: 14, blank: true, hint: "Écrit en géant quand le ballon entre dans le filet, ou quand l'adversaire vole en éclats." }),
     ],
   },
   honours: { label: "Palmarès", fields: chapterFields },
@@ -65,8 +65,9 @@ export const SECTION_TYPES = {
   article: { label: "Texte de la page", fields: [f.richText("body", "Texte")] },
 };
 
-const chapter = (eyebrow, title, text, buttonLabel = "", buttonHref = "") => ({
-  eyebrow, title, text, image: null, buttonLabel, buttonHref,
+// ideas : une idée par écran. Dans le dashboard, une ligne vide les sépare.
+const chapter = (eyebrow, title, ideas, buttonLabel = "", buttonHref = "") => ({
+  eyebrow, title, text: ideas.join("\n\n"), image: null, buttonLabel, buttonHref,
 });
 
 // Sous-page : un titre, une phrase, puis le contenu tiré des collections.
@@ -74,7 +75,7 @@ const subPage = (group, label, path, title, text, seo, sections = {}) => ({
   group, label, path, fixed: true, sections: { intro: { title, text }, ...sections }, seo,
 });
 
-export const PAGE_GROUPS = { main: "Pages principales", football: "Football", club: "Pages communes" };
+export const PAGE_GROUPS = { main: "Pages principales", football: "Football", esport: "E-sport", club: "Pages communes" };
 
 // fixed : les sections ne se déplacent pas, ne se masquent pas et ne s'ajoutent pas.
 export const PAGES = {
@@ -104,14 +105,28 @@ export const PAGES = {
         buttonLabel: "Entrer sur le terrain",
         buttonHref: "#origins",
       },
-      origins: chapter("Origines", "Tout part d'un ballon", "Texte d'exemple : racontez ici la naissance de l'équipe, en deux ou trois phrases."),
-      training: chapter("Entraînement", "Le travail avant le match", "Texte d'exemple : présentez ici l'effectif et le staff."),
+      origins: chapter("Origines", "Tout part d'un ballon", [
+        "Un terrain, quelques amis, l'envie de jouer ensemble. Il n'en faut pas plus pour lancer une équipe.",
+        "Chacun apporte sa pièce. Assemblées, elles forment un club.",
+      ]),
+      training: chapter("Entraînement", "Le travail avant le match", [
+        "Contrôle, passe, appel. On répète jusqu'à ce que le geste vienne tout seul.",
+        "Onze maillots sur le terrain, et un staff qui veille au bord de la touche.",
+      ]),
       competition: {
-        ...chapter("Compétition", "Place au jeu", "Texte d'exemple : présentez ici le calendrier, les résultats et le classement."),
+        ...chapter("Compétition", "Place au jeu", [
+          "Onze contre onze. On lit le terrain, on se parle, on cherche l'ouverture.",
+          "Puis vient le moment où il faut frapper.",
+        ]),
         shout: "But !",
       },
-      honours: chapter("Palmarès", "La couronne se mérite", "Texte d'exemple : présentez ici les trophées et les grands moments."),
-      join: chapter("Rejoindre", "Le prochain, c'est vous", "Texte d'exemple : dites ici qui l'équipe recherche et comment postuler."),
+      honours: chapter("Palmarès", "La couronne se mérite", [
+        "Un trophée tient dans deux mains. Il en faut vingt-deux pour aller le chercher.",
+      ]),
+      join: chapter("Rejoindre", "Le prochain, c'est vous", [
+        "Le ballon s'arrête à vos pieds.",
+        "Joueur, entraîneur ou bénévole : dites-nous qui vous êtes et ce que vous aimez faire.",
+      ]),
     },
     seo: {
       title: "Royal FC Football : effectif, matchs et actualités",
@@ -131,14 +146,28 @@ export const PAGES = {
         buttonLabel: "Lancer la partie",
         buttonHref: "#origins",
       },
-      origins: chapter("Origines", "Press start", "Texte d'exemple : racontez ici la naissance de l'équipe e-sport."),
-      training: chapter("Entraînement", "Chaque touche compte", "Texte d'exemple : présentez ici les joueurs et leurs jeux."),
+      origins: chapter("Origines", "Press start", [
+        "Une coque, deux sticks, quelques touches. Seule, une manette ne gagne rien.",
+        "Une équipe se monte de la même façon, pièce par pièce, joueur après joueur. Quand tout est en place, le courant passe.",
+      ]),
+      training: chapter("Entraînement", "Chaque touche compte", [
+        "Un enchaînement raté ? On recommence, cent fois s'il le faut.",
+        "D'abord le rythme, ensuite la vitesse. Le sang-froid vient avec les parties.",
+      ]),
       competition: {
-        ...chapter("Compétition", "Face à face", "Texte d'exemple : présentez ici les tournois, les résultats et les streams."),
+        ...chapter("Compétition", "Face à face", [
+          "Deux manettes, un seul vainqueur. On encaisse, on observe, on répond.",
+          "Une ouverture suffit pour finir la partie.",
+        ]),
         shout: "GG !",
       },
-      honours: chapter("Palmarès", "Niveau supérieur", "Texte d'exemple : présentez ici les trophées et les clips."),
-      join: chapter("Rejoindre", "Joueur suivant", "Texte d'exemple : dites ici qui l'équipe recherche et comment postuler."),
+      honours: chapter("Palmarès", "Niveau supérieur", [
+        "Chaque victoire ouvre le niveau suivant. La couronne attend le dernier en jeu.",
+      ]),
+      join: chapter("Rejoindre", "Joueur suivant", [
+        "Il reste une place à côté de nous.",
+        "Compétiteur, streamer, monteur vidéo ou simple passionné : dites-nous à quoi vous jouez, puis appuyez sur Start.",
+      ]),
     },
     seo: {
       title: "Royal FC E-sport : joueurs, tournois et streams",
@@ -200,6 +229,62 @@ export const PAGES = {
     {
       title: "Rejoindre Royal FC Football : offres et candidature",
       description: "Les postes ouverts chez Royal FC Football et le formulaire pour envoyer votre candidature à l'équipe.",
+    },
+  ),
+  "esport-players": subPage(
+    "esport", "Joueurs", "/esport/players",
+    "Les joueurs", "Choisissez un jeu, puis un joueur.",
+    {
+      title: "Joueurs de Royal FC E-sport, jeu par jeu",
+      description: "Les joueurs de Royal FC E-sport, classés par jeu : pseudo, rôle, statistiques et réseaux, et le staff de l'équipe.",
+    },
+  ),
+  "esport-tournaments": subPage(
+    "esport", "Tournois et résultats", "/esport/tournaments",
+    "Les tournois", "Le prochain match, les compétitions à venir et tous les résultats.",
+    {
+      title: "Tournois et résultats de Royal FC E-sport",
+      description: "Le prochain match de Royal FC E-sport, les tournois à venir et en cours, et tous les résultats de l'équipe.",
+    },
+  ),
+  "esport-streams": subPage(
+    "esport", "Streams et clips", "/esport/streams",
+    "En direct", "Les diffusions de l'équipe, et les actions à revoir.",
+    {
+      title: "Streams et clips de Royal FC E-sport",
+      description: "Suivez Royal FC E-sport en direct, retrouvez les chaînes des joueurs et regardez les meilleurs clips de l'équipe.",
+    },
+  ),
+  "esport-honours": subPage(
+    "esport", "Palmarès", "/esport/honours",
+    "Le palmarès", "Les titres et les finales, tournoi après tournoi.",
+    {
+      title: "Palmarès de Royal FC E-sport",
+      description: "Les trophées et les meilleurs résultats de Royal FC E-sport, tournoi après tournoi.",
+    },
+  ),
+  "esport-news": subPage(
+    "esport", "Actualités", "/esport/news",
+    "Les actualités", "Les nouvelles de l'équipe, entre deux parties.",
+    {
+      title: "Actualités de Royal FC E-sport",
+      description: "Les dernières nouvelles de Royal FC E-sport : tournois, joueurs, streams et annonces de l'équipe.",
+    },
+  ),
+  "esport-gallery": subPage(
+    "esport", "Galerie", "/esport/gallery",
+    "La galerie", "Les tournois, les entraînements et les coulisses en images.",
+    {
+      title: "Galerie photo de Royal FC E-sport",
+      description: "Les photos de Royal FC E-sport : tournois, entraînements, matériel et coulisses de l'équipe.",
+    },
+  ),
+  "esport-join": subPage(
+    "esport", "Recrutement", "/esport/join",
+    "Rejoindre l'équipe", "Choisissez une offre ouverte, ou présentez-vous avec une candidature spontanée.",
+    {
+      title: "Rejoindre Royal FC E-sport : offres et candidature",
+      description: "Les postes ouverts chez Royal FC E-sport, joueurs, streamers ou staff, et le formulaire pour envoyer votre candidature.",
     },
   ),
   sponsors: subPage(

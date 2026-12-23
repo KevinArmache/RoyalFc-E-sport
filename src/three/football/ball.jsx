@@ -2,7 +2,7 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { CanvasTexture, NoColorSpace, ShaderMaterial, Vector3, Vector4 } from "three";
 import { FOOTBALL_MARK } from "@/components/site/marks";
-import { frame, shared } from "../frame";
+import { frame, poseOf, shared } from "../frame";
 import { useMatcaps, useModel } from "../models";
 import { MATCAP } from "../shaders";
 
@@ -193,10 +193,11 @@ export function Ball() {
   }, [geometry, white, black]);
 
   useFrame(() => {
-    const { pose, ball } = frame;
+    const pose = poseOf("football");
+    root.current.visible = Boolean(pose);
     if (!pose) return;
     const { size, squash, q } = pose;
-    root.current.position.copy(ball);
+    root.current.position.copy(frame.ball);
     root.current.scale.set(size * (1 + squash * 0.5), size * (1 - squash), size * (1 + squash * 0.5));
     body.current.quaternion.fromArray(q);
     const { uniforms } = body.current.material;

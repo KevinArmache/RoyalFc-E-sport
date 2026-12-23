@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupStandings, isOfferOpen, outcome, sortFixtures, standingExtract } from "@/lib/matches";
+import { contextOf, groupStandings, isOfferOpen, outcome, sortFixtures, standingExtract } from "@/lib/matches";
 
 const NOW = Date.UTC(2026, 11, 23, 15);
 const HOUR = 3_600_000;
@@ -31,6 +31,12 @@ describe("calendrier", () => {
   it("garde un match commencé le temps d'être joué", () => {
     expect(sortFixtures([match("commence", "SCHEDULED", at(-2))], NOW).next.id).toBe("commence");
     expect(sortFixtures([match("fini", "SCHEDULED", at(-4))], NOW).next).toBeNull();
+  });
+
+  it("situe un match : jeu, tournoi ou compétition, tour", () => {
+    expect(contextOf({ competition: "Coupe", round: "Finale" })).toBe("Coupe, Finale");
+    expect(contextOf({ game: { name: "Jeu" }, tournament: { name: "Open" }, competition: "Oubliée", round: null })).toBe("Jeu, Open");
+    expect(contextOf({ game: null, tournament: null, competition: null, round: null })).toBe("");
   });
 
   it("donne l'issue vue du club", () => {

@@ -4,10 +4,12 @@
 // fait partie du premier chargement.
 
 export const story = {
+  // Équipe racontée : « football » ou « esport ».
+  team: null,
   // [{ id, type, start, read, end }] : position du défilement au début du chapitre, à la fin de la
   // lecture et à la fin du chapitre.
   chapters: [],
-  // Place du ballon à l'ouverture : centre et rayon en pixels, page en haut.
+  // Place du ballon ou de la manette à l'ouverture : centre et rayon en pixels, page en haut.
   anchor: null,
   // Textes repris dans la scène (mot peint au sol).
   words: {},
@@ -35,8 +37,8 @@ export function clearStory() {
   setStory({ chapters: [], anchor: null });
 }
 
-// Geste du visiteur sur le ballon : « bounce » (appui) ou « spin » (glissé, dx en pixels).
-export const pokeBall = (gesture) => emit({ type: "poke", ...gesture });
+// Geste du visiteur sur l'objet : « press » (appui) ou « spin » (glissé, dx en pixels).
+export const pokeScene = (gesture) => emit({ type: "poke", ...gesture });
 
 // Chapitre affiché et avancement, pour une position de défilement donnée. Renvoie null quand un
 // bloc de contenu couvre toute la scène : elle peut alors se mettre en pause.

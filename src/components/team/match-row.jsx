@@ -3,14 +3,15 @@ import { ExampleBadge, exampleProps } from "@/components/team/example-badge";
 import { Badge } from "@/components/ui/badge";
 import { TEAMS } from "@/lib/teams";
 import { formatDate, formatTime } from "@/lib/format";
-import { outcome } from "@/lib/matches";
+import { contextOf, outcome } from "@/lib/matches";
 import { cn } from "@/lib/utils";
 
 const STATES = { POSTPONED: "Reporté", CANCELLED: "Annulé", LIVE: "En direct" };
 
 // Une ligne du calendrier ou des résultats. team : « football » ou « esport ».
 export function MatchRow({ match, team, timeZone, detailed = false }) {
-  const { opponentName, opponentLogo, startsAt, status, scoreFor, scoreAgainst, competition, round, venue, isHome } = match;
+  const { opponentName, opponentLogo, startsAt, status, scoreFor, scoreAgainst, venue, isHome } = match;
+  const context = contextOf(match);
   const played = scoreFor !== null && scoreAgainst !== null;
   const result = status === "FINISHED" ? outcome(match) : null;
   const club = { name: "Royal FC", score: scoreFor, crest: <Crest team={team} className="size-8 sm:size-10" />, strong: true };
@@ -36,7 +37,7 @@ export function MatchRow({ match, team, timeZone, detailed = false }) {
         ) : (
           <span className="font-semibold text-foreground">Date à confirmer</span>
         )}
-        {[competition, round].filter(Boolean).length > 0 && <span>{[competition, round].filter(Boolean).join(", ")}</span>}
+        {context && <span>{context}</span>}
       </div>
 
       <div className="flex min-w-0 flex-col gap-2">

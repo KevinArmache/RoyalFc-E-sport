@@ -1,22 +1,19 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { PerformanceMonitor } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { setConsoleFunction } from "three";
 import { Director } from "./director";
-import { Ball } from "./football/ball";
-import { BallShadow, Pitch, TrainingGround } from "./football/ground";
-import { Cones, Confetti, Crown, Goal, Team } from "./football/objects";
 import { frame } from "./frame";
-import { preloadModels } from "./models";
 import { Overlay } from "./overlay";
+import { loadScene } from "./scenes";
 import { locate, story, subscribeStory } from "./story";
 
 const GL = { alpha: true, antialias: true, stencil: false, powerPreference: "high-performance" };
 const LOWEST_DPR = 0.8;
 
-preloadModels(["ball", "crown", "goal", "net", "cone"], ["white", "black"], ["chrome"]);
+const SCENES = Object.fromEntries(Object.entries(loadScene).map(([team, load]) => [team, lazy(load)]));
 
 // React Three Fiber utilise encore THREE.Clock, que three annonce comme dépassé : ce message ne
 // demande rien au site. Les autres passent.
@@ -24,10 +21,10 @@ setConsoleFunction((type, message, ...details) => {
   if (!String(message).startsWith("THREE.Clock")) console[type](message, ...details);
 });
 
-// Prépare tout avant la première image : les shaders se compilent en parallèle, puis les textures
-// partent une par une vers la carte graphique. Sans cela, le défilement accroche chaque fois qu'un
-// chapitre fait apparaître un nouvel objet.
-function Warmup({ onWarm }) {
+// Prépare toute une scène avant sa première image : les shaders se compilent en parallèle, puis les
+// textures partent une par une vers la carte graphique. Sans cela, le défilement accroche chaque fois
+// qu'un chapitre fait apparaître un nouvel objet.
+function Warmup({ team, onWarm }) {
   const get = useThree((state) => state.get);
 
   useEffect(() => {
@@ -44,61 +41,82 @@ function Warmup({ onWarm }) {
         if (cancelled) return;
         gl.initTexture(texture);
       }
-      onWarm();
+      onWarm(team);
     }
     run();
     return () => {
       cancelled = true;
     };
-  }, [get, onWarm]);
+  }, [get, onWarm, team]);
 
   return null;
 }
 
-// Prévient quand le ballon est vraiment à l'écran : les images fixes peuvent alors s'effacer.
+// Prévient quand l'objet d'une équipe est vraiment à l'écran : les images fixes peuvent alors
+// s'effacer.
 function Ready({ onReady }) {
-  const frames = useRef(0);
+  const seen = useRef({ team: null, frames: 0 });
   useFrame(() => {
     if (!frame.pose) return;
-    frames.current += 1;
-    if (frames.current === 3) onReady();
+    const state = seen.current;
+    if (state.team !== frame.team) {
+      state.team = frame.team;
+      state.frames = 0;
+    }
+    state.frames += 1;
+    if (state.frames === 3) onReady();
   });
   return null;
 }
 
 // Un seul canvas pour tout le site, posé au-dessus du fond et sous les textes. Il reste en place
-// d'une page à l'autre et s'arrête dès qu'aucun chapitre n'est visible.
-export default function Stage({ onReady, onLost }) {
+// d'une page à l'autre et s'arrête dès qu'aucun chapitre n'est visible. onWait : l'équipe affichée
+// change et sa scène n'est pas encore prête, les images fixes doivent revenir.
+export default function Stage({ onReady, onWait, onLost }) {
   const [awake, setAwake] = useState(true);
-  const [warm, setWarm] = useState(false);
+  const [team, setTeam] = useState(() => story.team);
+  // Équipes déjà visitées : leur scène reste en mémoire, cachée, pour revenir sans attendre.
+  const [teams, setTeams] = useState(() => [story.team]);
+  const [warm, setWarm] = useState([]);
   const [highest] = useState(() => Math.min(window.devicePixelRatio || 1, window.innerWidth < 900 ? 1.6 : 2));
   const [dpr, setDpr] = useState(highest);
+  const running = awake && warm.includes(team);
 
-  const handleWarm = useCallback(() => setWarm(true), []);
+  const handleWarm = useCallback((ready) => setWarm((list) => [...list, ready]), []);
 
   useEffect(() => {
     const check = () => setAwake(locate(story.chapters, window.scrollY, story.visible || window.innerHeight) !== null);
-    check();
+    const update = () => {
+      check();
+      if (!story.team) return;
+      setTeam(story.team);
+      setTeams((list) => (list.includes(story.team) ? list : [...list, story.team]));
+    };
+    update();
     window.addEventListener("scroll", check, { passive: true });
-    const unsubscribe = subscribeStory(check);
+    const unsubscribe = subscribeStory(update);
     return () => {
       window.removeEventListener("scroll", check);
       unsubscribe();
     };
   }, []);
 
+  useEffect(() => {
+    if (!warm.includes(team)) onWait();
+  }, [team, warm, onWait]);
+
   return (
     <div
       aria-hidden="true"
       data-stage-canvas=""
       className="pointer-events-none fixed inset-x-0 top-0 z-10 h-lvh"
-      style={{ visibility: awake ? "visible" : "hidden" }}
+      style={{ visibility: running ? "visible" : "hidden" }}
     >
       <Canvas
         flat
         gl={GL}
         dpr={dpr}
-        frameloop={awake && warm ? "always" : "never"}
+        frameloop={running ? "always" : "never"}
         resize={{ scroll: false }}
         style={{ pointerEvents: "none" }}
         onCreated={({ gl }) => {
@@ -115,20 +133,17 @@ export default function Stage({ onReady, onLost }) {
           onIncline={() => setDpr((value) => Math.min(highest, value + 0.2))}
           onFallback={() => setDpr(Math.min(1, highest))}
         />
-        <TrainingGround />
-        <Pitch />
-        <BallShadow />
-        <Team />
         <Overlay />
-        <Suspense fallback={null}>
-          <Ball />
-          <Cones />
-          <Goal />
-          <Crown />
-          <Confetti />
-          <Warmup onWarm={handleWarm} />
-          <Ready onReady={onReady} />
-        </Suspense>
+        {teams.map((id) => {
+          const Scene = SCENES[id];
+          return (
+            <Suspense key={id} fallback={null}>
+              <Scene />
+              <Warmup team={id} onWarm={handleWarm} />
+            </Suspense>
+          );
+        })}
+        <Ready onReady={onReady} />
       </Canvas>
     </div>
   );
