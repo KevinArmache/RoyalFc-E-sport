@@ -1,0 +1,804 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Les politiques d'accès (RLS), les fonctions du schéma "app" et les déclencheurs ne sont pas
+// décrits ici : Prisma ne les gère pas. Ils sont écrits à la main dans prisma/migrations.
+
+// ---------------------------------------------------------------------------
+// Comptes (Better Auth). Un seul rôle : tout compte est administrateur et a tous les droits.
+// ---------------------------------------------------------------------------
+
+model User {
+  id                 String   @id @default(cuid())
+  name               String
+  email              String   @unique
+  emailVerified      Boolean  @default(false)
+  image              String?
+  // Compte suspendu : déconnecté partout, il ne peut plus se connecter.
+  banned             Boolean  @default(false)
+  // Mot de passe à remplacer (compte de départ créé par le seed) : le dashboard le rappelle.
+  mustChangePassword Boolean  @default(false)
+  createdAt          DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime @updatedAt @db.Timestamptz(3)
+
+  sessions     Session[]
+  accounts     Account[]
+  invitations  Invitation[]     @relation("InvitationSender")
+  media        Media[]
+  messages     ContactMessage[]
+  applications Application[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  expiresAt DateTime @db.Timestamptz(3)
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime? @db.Timestamptz(3)
+  refreshTokenExpiresAt DateTime? @db.Timestamptz(3)
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @db.Timestamptz(3)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, accountId])
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime @db.Timestamptz(3)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// Invitation d'un administrateur. Seule l'empreinte du jeton est gardée : le lien complet
+// n'existe que dans l'e-mail envoyé, ou à l'écran juste après la création.
+model Invitation {
+  id         String    @id @default(cuid())
+  email      String
+  tokenHash  String    @unique
+  expiresAt  DateTime  @db.Timestamptz(3)
+  acceptedAt DateTime? @db.Timestamptz(3)
+  revokedAt  DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+
+  invitedById String?
+  invitedBy   User?   @relation("InvitationSender", fields: [invitedById], references: [id], onDelete: SetNull)
+
+  @@index([email])
+  @@map("invitation")
+}
+
+// Compteurs de tentatives (connexion, formulaires publics), manipulés par app.consume_rate_limit.
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime @db.Timestamptz(3)
+
+  @@index([resetAt])
+  @@map("rate_limit")
+}
+
+// ---------------------------------------------------------------------------
+// Médiathèque
+// ---------------------------------------------------------------------------
+
+enum MediaKind {
+  IMAGE
+  VIDEO
+}
+
+model Media {
+  id        String    @id @default(uuid(7))
+  kind      MediaKind
+  url       String    @unique
+  // Chemin du fichier dans Vercel Blob, nécessaire pour le supprimer.
+  pathname  String    @unique
+  alt       String    @default("")
+  width     Int?
+  height    Int?
+  size      Int
+  mimeType  String
+  posterUrl String?
+  // Passe à vrai quand un contenu qui utilise ce média est publié. Avant, seule l'équipe le voit.
+  isPublic  Boolean   @default(false)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+
+  uploadedById String?
+  uploadedBy   User?   @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  playerPhotos      Player[]
+  staffPhotos       StaffMember[]
+  opponentLogos     Match[]
+  standingLogos     StandingRow[]
+  trophyImages      Trophy[]
+  gameCovers        Game[]
+  clipVideos        Clip[]         @relation("ClipVideo")
+  clipPosters       Clip[]         @relation("ClipPoster")
+  articleCovers     Article[]
+  galleryItems      GalleryItem[]
+  sponsorLogos      Sponsor[]
+  seoImages         PageSeo[]
+  footballLogos     SiteSettings[] @relation("FootballLogo")
+  footballLogosDark SiteSettings[] @relation("FootballLogoDark")
+  esportLogos       SiteSettings[] @relation("EsportLogo")
+  esportLogosLight  SiteSettings[] @relation("EsportLogoLight")
+
+  @@index([createdAt])
+  @@map("media")
+}
+
+// ---------------------------------------------------------------------------
+// Contenus versionnés
+//
+// Chaque contenu occupe deux lignes : le brouillon (DRAFT) que l'équipe modifie, et la version
+// en ligne (PUBLISHED), copiée du brouillon à la publication. Les visiteurs ne lisent que la
+// seconde. Une relation relie toujours deux lignes de la même version.
+//
+// hasChanges : le brouillon diffère de la version en ligne (ou n'a jamais été publié).
+// updatedById : sans clé étrangère, pour garder l'historique quand un membre est retiré.
+// ---------------------------------------------------------------------------
+
+enum Team {
+  FOOTBALL
+  ESPORT
+}
+
+enum ContentVersion {
+  DRAFT
+  PUBLISHED
+}
+
+enum MatchStatus {
+  SCHEDULED
+  LIVE
+  FINISHED
+  POSTPONED
+  CANCELLED
+}
+
+enum TournamentStatus {
+  UPCOMING
+  ONGOING
+  FINISHED
+  CANCELLED
+}
+
+enum StreamPlatform {
+  TWITCH
+  YOUTUBE
+  KICK
+  TIKTOK
+  FACEBOOK
+  OTHER
+}
+
+enum SponsorTier {
+  MAIN
+  OFFICIAL
+  PARTNER
+}
+
+enum ThemeMode {
+  LIGHT
+  DARK
+}
+
+model Player {
+  id          String         @default(uuid(7))
+  version     ContentVersion @default(DRAFT)
+  hasChanges  Boolean        @default(true)
+  position    Int            @default(0)
+  isExample   Boolean        @default(false)
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @db.Timestamptz(3)
+  updatedById String?
+  publishedAt DateTime?      @db.Timestamptz(3)
+
+  team      Team
+  gameId    String?
+  name      String
+  nickname  String?
+  number    Int?
+  role      String?
+  photoId   String?
+  bio       String?
+  // [{ label, value }]
+  stats     Json    @default("[]")
+  // [{ platform, url }]
+  socials   Json    @default("[]")
+  isCaptain Boolean @default(false)
+
+  game    Game?    @relation(fields: [gameId, version], references: [id, version], onDelete: Restrict, onUpdate: Restrict)
+  photo   Media?   @relation(fields: [photoId], references: [id], onDelete: Restrict)
+  streams Stream[]
+  clips   Clip[]
+
+  @@id([id, version])
+  @@index([version, team, position])
+  @@index([gameId, version])
+  @@index([photoId])
+  @@map("player")
+}
+
+model StaffMember {
+  id          String         @default(uuid(7))
+  version     ContentVersion @default(DRAFT)
+  hasChanges  Boolean        @default(true)
+  position    Int            @default(0)
+  isExample   Boolean        @default(false)
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @db.Timestamptz(3)
+  updatedById String?
+  publishedAt DateTime?      @db.Timestamptz(3)
+
+  team    Team
+  name    String
+  role    String
+  photoId String?
+  bio     String?
+
+  photo Media? @relation(fields: [photoId], references: [id], onDelete: Restrict)
+
+  @@id([id, version])
+  @@index([version, team, position])
+  @@index([photoId])
+  @@map("staff_member")
+}
+
+model Match {
+  id          String         @default(uuid(7))
+  version     ContentVersion @default(DRAFT)
+  hasChanges  Boolean        @default(true)
+  position    Int            @default(0)
+  isExample   Boolean        @default(false)
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @db.Timestamptz(3)
+  updatedById String?
+  publishedAt DateTime?      @db.Timestamptz(3)
+
+  team           Team
+  gameId         String?
+  tournamentId   String?
+  competition    String?
+  season         String?
+  round          String?
+  // Vide : date à confirmer.
+  startsAt       DateTime?   @db.Timestamptz(3)
+  venue          String?
+  isHome         Boolean     @default(true)
+  opponentName   String
+  opponentLogoId String?
+  status         MatchStatus @default(SCHEDULED)
+  scoreFor       Int?
+  scoreAgainst   Int?
+  // Buteurs, cartes jouées... [{ label, value }]
+  details        Json        @default("[]")
+  summary        String?
+
+  game         Game?       @relation(fields: [gameId, version], references: [id, version], onDelete: Restrict, onUpdate: Restrict)
+  tournament   Tournament? @relation(fields: [tournamentId, version], references: [id, version], onDelete: Restrict, onUpdate: Restrict)
+  opponentLogo Media?      @relation(fields: [opponentLogoId], references: [id], onDelete: Restrict)
+
+  @@id([id, version])
+  @@index([version, team, startsAt])
+  @@index([gameId, version])
+  @@index([tournamentId, version])
+  @@index([opponentLogoId])
+  @@map("match")
+}
+
+// Une ligne du classement de la section football.
+model StandingRow {
+  id          String         @default(uuid(7))
+  version     ContentVersion @default(DRAFT)
+  hasChanges  Boolean        @default(true)
+  position    Int            @default(0)
+  isExample   Boolean        @default(false)
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @db.Timestamptz(3)
+  updatedById String?
+  publishedAt DateTime?      @db.Timestamptz(3)
+
+  competition  String
+  season       String
+  rank         Int
+  teamName     String
+  logoId       String?
+  played       Int     @default(0)
+  won          Int     @default(0)
+  drawn        Int     @default(0)
+  lost         Int     @default(0)
+  goalsFor     Int     @default(0)
+  goalsAgainst Int     @default(0)
+  points       Int     @default(0)
+  // Notre club, mis en avant dans le tableau.
+  isClub       Boolean @default(false)
+
+  logo Media? @relation(fields: [logoId], references: [id], onDelete: Restrict)
+
+  @@id([id, version])
+  @@index([version, competition, season, rank])
+  @@index([logoId])
+  @@map("standing_row")
+}
+
+model Trophy {
+  id          String         @default(uuid(7))
+  version     ContentVersion @default(DRAFT)
+  hasChanges  Boolean        @default(true)
+  position    Int            @default(0)
+  isExample   Boolean        @default(false)
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @db.Timestamptz(3)
+  updatedById String?
+  publishedAt DateTime?      @db.Timestamptz(3)
+
+  team        Team
+  title       String
+  season      String?
+  result      String?
+  description String?
+  imageId     String?
+
+  image Media? @relation(fields: [imageId], references: [id], onDelete: Restrict)
+
+  @@id([id, version])
+  @@index([version, team, position])
+  @@index([imageId])
+  @@map("trophy")
+}
+
+model Game {
+  id          String         @default(uuid(7))
+  version     ContentVersion @default(DRAFT)
+  hasChanges  Boolean        @default(true)
+  position    Int            @default(0)
+  isExample   Boolean        @default(false)
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @db.Timestamptz(3)
+  updatedById String?
+  publishedAt DateTime?      @db.Timestamptz(3)
+
+  slug        String
+  name        String
+  coverId     String?
+  description String?
+
+  cover       Media?             @relation(fields: [coverId], references: [id], onDelete: Restrict)
+  players     Player[]
+  matches     Match[]
+  tournaments Tournament[]
+  streams     Stream[]
+  clips       Clip[]
+  offers      RecruitmentOffer[]
+
+  @@id([id, version])
+  @@unique([version, slug])
+  @@index([version, position])
+  @@index([coverId])
+  @@map("game")
+}
+
+model Tournament {
+  id          String         @default(uuid(7))
+  version     ContentVersion @default(DRAFT)
+  hasChanges  Boolean        @default(true)
+  position    Int            @default(0)
+  isExample   Boolean        @default(false)
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @db.Timestamptz(3)
+  updatedById String?
+  publishedAt DateTime?      @db.Timestamptz(3)
+
+  gameId    String
+  name      String
+  organizer String?
+  startsAt  DateTime?        @db.Timestamptz(3)
+  endsAt    DateTime?        @db.Timestamptz(3)
+  location  String?
+  status    TournamentStatus @default(UPCOMING)
+  result    String?
+  url       String?
+
+  game    Game    @relation(fields: [gameId, version], references: [id, version], onDelete: Restrict, onUpdate: Restrict)
+  matches Match[]
+
+  @@id([id, version])
+  @@index([version, startsAt])
+  @@index([gameId, version])
+  @@map("tournament")
+}
+
+model Stream {
+  id          String         @default(uuid(7))
+  version     ContentVersion @default(DRAFT)
+  hasChanges  Boolean        @default(true)
+  position    Int            @default(0)
+  isExample   Boolean        @default(false)
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @db.Timestamptz(3)
+  updatedById String?
+  publishedAt DateTime?      @db.Timestamptz(3)
+
+  platform StreamPlatform
+  url      String
+  title    String
+  playerId String?
+  gameId   String?
+  startsAt DateTime?      @db.Timestamptz(3)
+  isLive   Boolean        @default(false)
+
+  player Player? @relation(fields: [playerId, version], references: [id, version], onDelete: Restrict, onUpdate: Restrict)
+  game   Game?   @relation(fields: [gameId, version], references: [id, version], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([id, version])
+  @@index([version, position])
+  @@index([playerId, version])
+  @@index([gameId, version])
+  @@map("stream")
+}
+
+// Extrait vidéo : un lien (YouTube, Twitch...) ou un fichier de la médiathèque.
+model Clip {
+  id          String         @default(uuid(7))
+  version     ContentVersion @default(DRAFT)
+  hasChanges  Boolean        @default(true)
+  position    Int            @default(0)
+  isExample   Boolean        @default(false)
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @db.Timestamptz(3)
+  updatedById String?
+  publishedAt DateTime?      @db.Timestamptz(3)
+
+  title    String
+  url      String?
+  videoId  String?
+  posterId String?
+  gameId   String?
+  playerId String?
+
+  video  Media?  @relation("ClipVideo", fields: [videoId], references: [id], onDelete: Restrict)
+  poster Media?  @relation("ClipPoster", fields: [posterId], references: [id], onDelete: Restrict)
+  game   Game?   @relation(fields: [gameId, version], references: [id, version], onDelete: Restrict, onUpdate: Restrict)
+  player Player? @relation(fields: [playerId, version], references: [id, version], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([id, version])
+  @@index([version, position])
+  @@index([videoId])
+  @@index([posterId])
+  @@index([gameId, version])
+  @@index([playerId, version])
+  @@map("clip")
+}
+
+model Article {
+  id          String         @default(uuid(7))
+  version     ContentVersion @default(DRAFT)
+  hasChanges  Boolean        @default(true)
+  position    Int            @default(0)
+  isExample   Boolean        @default(false)
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @db.Timestamptz(3)
+  updatedById String?
+  publishedAt DateTime?      @db.Timestamptz(3)
+
+  team           Team
+  slug           String
+  title          String
+  excerpt        String    @default("")
+  // Document de l'éditeur de texte, affiché par des composants React (jamais de HTML injecté).
+  body           Json      @default("{}")
+  coverId        String?
+  displayDate    DateTime  @default(now()) @db.Timestamptz(3)
+  seoTitle       String?
+  seoDescription String?
+
+  cover Media? @relation(fields: [coverId], references: [id], onDelete: Restrict)
+
+  @@id([id, version])
+  @@unique([version, team, slug])
+  @@index([version, team, displayDate])
+  @@index([coverId])
+  @@map("article")
+}
+
+model GalleryItem {
+  id          String         @default(uuid(7))
+  version     ContentVersion @default(DRAFT)
+  hasChanges  Boolean        @default(true)
+  position    Int            @default(0)
+  isExample   Boolean        @default(false)
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @db.Timestamptz(3)
+  updatedById String?
+  publishedAt DateTime?      @db.Timestamptz(3)
+
+  team    Team
+  mediaId String
+  caption String?
+  takenAt DateTime? @db.Timestamptz(3)
+
+  media Media @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+
+  @@id([id, version])
+  @@index([version, team, position])
+  @@index([mediaId])
+  @@map("gallery_item")
+}
+
+model RecruitmentOffer {
+  id          String         @default(uuid(7))
+  version     ContentVersion @default(DRAFT)
+  hasChanges  Boolean        @default(true)
+  position    Int            @default(0)
+  isExample   Boolean        @default(false)
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @db.Timestamptz(3)
+  updatedById String?
+  publishedAt DateTime?      @db.Timestamptz(3)
+
+  team         Team
+  gameId       String?
+  title        String
+  role         String?
+  description  String?
+  requirements String?
+  closesAt     DateTime? @db.Timestamptz(3)
+  isOpen       Boolean   @default(true)
+
+  game Game? @relation(fields: [gameId, version], references: [id, version], onDelete: Restrict, onUpdate: Restrict)
+
+  @@id([id, version])
+  @@index([version, team, position])
+  @@index([gameId, version])
+  @@map("recruitment_offer")
+}
+
+model Sponsor {
+  id          String         @default(uuid(7))
+  version     ContentVersion @default(DRAFT)
+  hasChanges  Boolean        @default(true)
+  position    Int            @default(0)
+  isExample   Boolean        @default(false)
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @db.Timestamptz(3)
+  updatedById String?
+  publishedAt DateTime?      @db.Timestamptz(3)
+
+  // Vide : partenaire des deux équipes.
+  team   Team?
+  name   String
+  logoId String?
+  url    String?
+  tier   SponsorTier @default(PARTNER)
+
+  logo Media? @relation(fields: [logoId], references: [id], onDelete: Restrict)
+
+  @@id([id, version])
+  @@index([version, position])
+  @@index([logoId])
+  @@map("sponsor")
+}
+
+// ---------------------------------------------------------------------------
+// Configuration du site, versionnée comme les contenus
+// ---------------------------------------------------------------------------
+
+// Un écran d'une page : son contenu, son ordre (position) et sa visibilité.
+model PageSection {
+  id          String         @default(uuid(7))
+  version     ContentVersion @default(DRAFT)
+  hasChanges  Boolean        @default(true)
+  position    Int            @default(0)
+  isExample   Boolean        @default(false)
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @db.Timestamptz(3)
+  updatedById String?
+  publishedAt DateTime?      @db.Timestamptz(3)
+
+  page    String
+  type    String
+  visible Boolean @default(true)
+  // Textes, images et boutons, validés selon le type (src/cms/sections).
+  content Json    @default("{}")
+
+  @@id([id, version])
+  @@index([version, page, position])
+  @@map("page_section")
+}
+
+model MenuItem {
+  id          String         @default(uuid(7))
+  version     ContentVersion @default(DRAFT)
+  hasChanges  Boolean        @default(true)
+  position    Int            @default(0)
+  isExample   Boolean        @default(false)
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @db.Timestamptz(3)
+  updatedById String?
+  publishedAt DateTime?      @db.Timestamptz(3)
+
+  // Emplacement : football, esport, footer...
+  menu    String
+  label   String
+  href    String
+  visible Boolean @default(true)
+  newTab  Boolean @default(false)
+
+  @@id([id, version])
+  @@index([version, menu, position])
+  @@map("menu_item")
+}
+
+model ThemePalette {
+  id          String         @default(uuid(7))
+  version     ContentVersion @default(DRAFT)
+  hasChanges  Boolean        @default(true)
+  position    Int            @default(0)
+  isExample   Boolean        @default(false)
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @db.Timestamptz(3)
+  updatedById String?
+  publishedAt DateTime?      @db.Timestamptz(3)
+
+  team   Team
+  mode   ThemeMode
+  colors Json      @default("{}")
+
+  @@id([id, version])
+  @@unique([version, team, mode])
+  @@map("theme_palette")
+}
+
+model PageSeo {
+  id          String         @default(uuid(7))
+  version     ContentVersion @default(DRAFT)
+  hasChanges  Boolean        @default(true)
+  position    Int            @default(0)
+  isExample   Boolean        @default(false)
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @db.Timestamptz(3)
+  updatedById String?
+  publishedAt DateTime?      @db.Timestamptz(3)
+
+  page        String
+  title       String  @default("")
+  description String  @default("")
+  ogImageId   String?
+  noindex     Boolean @default(false)
+
+  ogImage Media? @relation(fields: [ogImageId], references: [id], onDelete: Restrict)
+
+  @@id([id, version])
+  @@unique([version, page])
+  @@index([ogImageId])
+  @@map("page_seo")
+}
+
+// Réglages généraux : une seule entrée, d'identifiant « site ».
+model SiteSettings {
+  id          String         @default("site")
+  version     ContentVersion @default(DRAFT)
+  hasChanges  Boolean        @default(true)
+  position    Int            @default(0)
+  isExample   Boolean        @default(false)
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @db.Timestamptz(3)
+  updatedById String?
+  publishedAt DateTime?      @db.Timestamptz(3)
+
+  name               String  @default("Royal FC & E-sport")
+  // Logos vides : ceux livrés avec le site sont utilisés.
+  footballLogoId     String?
+  footballLogoDarkId String?
+  esportLogoId       String?
+  esportLogoLightId  String?
+  contactEmail       String?
+  phone              String?
+  address            String?
+  socials            Json    @default("[]")
+  // Petits textes de l'interface (boutons, formulaires...), complétés par ceux du code.
+  labels             Json    @default("{}")
+  timezone           String  @default("Africa/Kinshasa")
+
+  footballLogo     Media? @relation("FootballLogo", fields: [footballLogoId], references: [id], onDelete: Restrict)
+  footballLogoDark Media? @relation("FootballLogoDark", fields: [footballLogoDarkId], references: [id], onDelete: Restrict)
+  esportLogo       Media? @relation("EsportLogo", fields: [esportLogoId], references: [id], onDelete: Restrict)
+  esportLogoLight  Media? @relation("EsportLogoLight", fields: [esportLogoLightId], references: [id], onDelete: Restrict)
+
+  @@id([id, version])
+  @@map("site_settings")
+}
+
+// ---------------------------------------------------------------------------
+// Messages reçus. Un visiteur peut seulement en ajouter ; seuls les admins les lisent.
+// ---------------------------------------------------------------------------
+
+enum InboxStatus {
+  NEW
+  IN_PROGRESS
+  DONE
+}
+
+model ContactMessage {
+  id        String      @id @default(uuid(7))
+  team      Team?
+  name      String
+  email     String
+  subject   String
+  message   String
+  status    InboxStatus @default(NEW)
+  createdAt DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime    @updatedAt @db.Timestamptz(3)
+
+  handledById String?
+  handledBy   User?   @relation(fields: [handledById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@map("contact_message")
+}
+
+model Application {
+  id              String      @id @default(uuid(7))
+  team            Team
+  // Copie du titre de l'offre : la candidature reste lisible si l'offre est retirée.
+  offerTitle      String?
+  name            String
+  email           String
+  phone           String?
+  role            String?
+  message         String
+  // [{ label, url }]
+  links           Json        @default("[]")
+  // Mineur : le représentant légal est obligatoire, vérifié aussi par la base.
+  isMinor         Boolean     @default(false)
+  guardianName    String?
+  guardianContact String?
+  consentAt       DateTime    @db.Timestamptz(3)
+  status          InboxStatus @default(NEW)
+  createdAt       DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime    @updatedAt @db.Timestamptz(3)
+
+  handledById String?
+  handledBy   User?   @relation(fields: [handledById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@map("application")
+}

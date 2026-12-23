@@ -15,7 +15,10 @@
 * La base de données utilise Prisma ORM + NeonDB
 * Demande moi toujours avant de push sur la bdd en production
 * Utilise opengraph pour partage des liens 
+* Utilise 21st.dev pour les composants immersive mais en respectant toujours le design system
+* Utilise shadcn pour les composants réutilisable
 * Change le fav.ico par celui du projet ou creer en un 
 * Génere toi meme les secret par exemple de better auth et d'autre secret env qui me demande moi meme de le faire
+
 
 
