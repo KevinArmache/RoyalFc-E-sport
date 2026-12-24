@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import {
   DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, Matrix4, OctahedronGeometry, PlaneGeometry, Quaternion, ShaderMaterial, Vector3,
 } from "three";
-import { poseOf, shared } from "../frame";
+import { frames, paints, poseOf, uTime } from "../frame";
 import { axisAngle, smooth } from "../math";
 import { useMatcaps } from "../models";
 import { LINES, MATCAP } from "../shaders";
@@ -14,6 +14,8 @@ import { live, worldSpot } from "./life";
 // Ce qui bouge autour de la manette : la piste de rythme et ses notes, les tirs du duel et les barres
 // de vie.
 
+const { uInk, uPaper, uAccent } = paints.esport;
+const { camera } = frames.esport;
 const card = new PlaneGeometry(1, 1);
 const plane = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const matrix = new Matrix4();
@@ -101,8 +103,8 @@ export function Track() {
         depthWrite: false,
         side: DoubleSide,
         uniforms: {
-          uInk: shared.uInk,
-          uAccent: shared.uAccent,
+          uInk,
+          uAccent,
           uAlpha: { value: 0 },
           uBeat: { value: 0 },
           uWord: { value: 0 },
@@ -206,7 +208,7 @@ export function Notes() {
   const gems = useRef(null);
   const glows = useRef(null);
   const materials = useMemo(() => {
-    const uniforms = { uAccent: shared.uAccent, uGold: { value: gold }, uAlpha: { value: 0 } };
+    const uniforms = { uAccent, uGold: { value: gold }, uAlpha: { value: 0 } };
     const base = { transparent: true, depthWrite: false, uniforms };
     return [
       new ShaderMaterial({ ...base, vertexShader: gemVertex, fragmentShader: gemFragment }),
@@ -313,7 +315,7 @@ export function Bolts() {
         transparent: true,
         depthWrite: false,
         side: DoubleSide,
-        uniforms: { uAccent: shared.uAccent, uTime: shared.uTime },
+        uniforms: { uAccent, uTime },
       }),
     [],
   );
@@ -324,7 +326,7 @@ export function Bolts() {
     mesh.current.instanceMatrix.setUsage(DynamicDrawUsage);
   }, []);
 
-  useFrame(({ camera }) => {
+  useFrame(() => {
     const pose = poseOf("esport");
     const finishing = Boolean(pose) && pose.finish > 0 && pose.finish < 1;
     const shots = pose && pose.rival > 0.5 ? live.fight.shots.slice(0, SLOTS - 1) : [];
@@ -414,9 +416,9 @@ export function HealthBars() {
             depthTest: false,
             depthWrite: false,
             uniforms: {
-              uInk: shared.uInk,
-              uPaper: shared.uPaper,
-              uAccent: shared.uAccent,
+              uInk,
+              uPaper,
+              uAccent,
               uHealth: { value: 1 },
               uGhost: { value: 1 },
               uAlpha: { value: 0 },
@@ -427,7 +429,7 @@ export function HealthBars() {
     [],
   );
 
-  useFrame(({ camera }) => {
+  useFrame(() => {
     const pose = poseOf("esport");
     const shown = Boolean(pose) && pose.bars > 0.004;
     for (const [mesh, name] of [[own.current, "own"], [rival.current, "rival"]]) {

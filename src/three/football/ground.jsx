@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { DoubleSide, PlaneGeometry, ShaderMaterial, Vector2 } from "three";
-import { frame, poseOf, shared } from "../frame";
+import { frames, paints, poseOf } from "../frame";
 import { LINES } from "../shaders";
 import { useWordTexture } from "../word";
 import { LANE, PASSES, PITCH } from "./poses";
@@ -71,7 +71,7 @@ export function TrainingGround() {
         ...base,
         fragmentShader: trainingFragment,
         uniforms: {
-          uInk: shared.uInk,
+          uInk: paints.football.uInk,
           uDots: { value: 0 },
           uLane: { value: 0 },
           uWord: { value: 0 },
@@ -172,7 +172,7 @@ export function Pitch() {
         ...base,
         fragmentShader: pitchFragment,
         uniforms: {
-          uInk: shared.uInk,
+          uInk: paints.football.uInk,
           uDraw: { value: 0 },
           uAlpha: { value: 0 },
           uPass: { value: 0 },
@@ -246,7 +246,7 @@ export function BallShadow() {
 
   useFrame(() => {
     const pose = poseOf("football");
-    const { ball } = frame;
+    const { ball } = frames.football;
     const shown = Boolean(pose) && pose.shadow > 0.004;
     mesh.current.visible = shown;
     if (!shown) return;

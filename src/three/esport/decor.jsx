@@ -1,11 +1,13 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { BufferAttribute, BufferGeometry, DoubleSide, PlaneGeometry, ShaderMaterial, Vector2, Vector3 } from "three";
-import { frame, poseOf, shared } from "../frame";
+import { frames, paints, poseOf, uTime } from "../frame";
 import { live } from "./life";
 
 // Décor autour de la manette : halo et rayons, circuits du logo, sol de l'arène.
 
+const { uInk, uAccent, uDark } = paints.esport;
+const { camera, ball } = frames.esport;
 const card = new PlaneGeometry(1, 1);
 const plane = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
 const away = new Vector3();
@@ -49,12 +51,12 @@ export function Aura() {
         fragmentShader: auraFragment,
         transparent: true,
         depthWrite: false,
-        uniforms: { uAccent: shared.uAccent, uTime: shared.uTime, uDark: shared.uDark, uHalo: { value: 0 }, uRays: { value: 0 } },
+        uniforms: { uAccent, uTime, uDark, uHalo: { value: 0 }, uRays: { value: 0 } },
       }),
     [],
   );
 
-  useFrame(({ camera }) => {
+  useFrame(() => {
     const pose = poseOf("esport");
     const shown = Boolean(pose) && pose.halo + pose.rays > 0.004;
     mesh.current.visible = shown;
@@ -196,13 +198,13 @@ export function Circuit() {
         depthWrite: false,
         side: DoubleSide,
         uniforms: {
-          uInk: shared.uInk, uAccent: shared.uAccent, uTime: shared.uTime, uAlpha: { value: 0 }, uTrace: { value: 1 }, uSurge: { value: 1 },
+          uInk, uAccent, uTime, uAlpha: { value: 0 }, uTrace: { value: 1 }, uSurge: { value: 1 },
         },
       }),
     [],
   );
 
-  useFrame(({ camera }) => {
+  useFrame(() => {
     const pose = poseOf("esport");
     const shown = Boolean(pose) && pose.circuit > 0.004;
     mesh.current.visible = shown;
@@ -268,8 +270,8 @@ export function Floor() {
         transparent: true,
         depthWrite: false,
         uniforms: {
-          uInk: shared.uInk,
-          uAccent: shared.uAccent,
+          uInk,
+          uAccent,
           uOwn: { value: new Vector2() },
           uRival: { value: new Vector2() },
           uMiddle: { value: new Vector2() },
@@ -294,7 +296,7 @@ export function Floor() {
     uniforms.uMiddle.value.set((own.position.x + pose.rx * pose.rival) / 2, (own.position.z + pose.rz * pose.rival) / 2);
     uniforms.uRivalry.value = pose.rival * (1 - pose.burst);
     uniforms.uTracked.value = pose.track > 0 ? 1 : 0;
-    mesh.current.position.set(frame.ball.x * 0.5, pose.track > 0 ? -0.95 : -1.25, 0);
+    mesh.current.position.set(ball.x * 0.5, pose.track > 0 ? -0.95 : -1.25, 0);
   });
 
   return <mesh ref={mesh} geometry={plane} material={material} scale={[60, 1, 60]} renderOrder={-1} />;

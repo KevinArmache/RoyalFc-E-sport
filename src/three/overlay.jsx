@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { BufferAttribute, BufferGeometry, ShaderMaterial, Vector2, Vector3 } from "three";
-import { frame, shared } from "./frame";
+import { frames, paints, uTime } from "./frame";
 
 // Effets dessinés à plat sur tout l'écran : onde de choc, traits de vitesse, rond d'encre qui envahit
 // la page, et portail de papier qui s'ouvre sur la suite. Pour l'e-sport, l'accent remplace l'encre.
@@ -67,7 +67,7 @@ const fragmentShader = /* glsl */ `
 
 const point = new Vector3();
 
-export function Overlay() {
+export function Overlay({ team }) {
   const mesh = useRef(null);
   const material = useMemo(
     () =>
@@ -78,10 +78,10 @@ export function Overlay() {
         depthTest: false,
         depthWrite: false,
         uniforms: {
-          uTime: shared.uTime,
-          uInk: shared.uInk,
-          uPaper: shared.uPaper,
-          uAccent: shared.uAccent,
+          uTime,
+          uInk: paints[team].uInk,
+          uPaper: paints[team].uPaper,
+          uAccent: paints[team].uAccent,
           uSize: { value: new Vector2(1, 1) },
           uCentre: { value: new Vector2() },
           uFlash: { value: 0 },
@@ -89,15 +89,15 @@ export function Overlay() {
           uShockSize: { value: 0.1 },
           uStreaks: { value: 0 },
           uInverted: { value: 0 },
-          uTinted: { value: 0 },
+          uTinted: { value: team === "esport" ? 1 : 0 },
           uPortal: { value: 0 },
         },
       }),
-    [],
+    [team],
   );
 
-  useFrame(({ gl, camera }) => {
-    const { pose, focus, team } = frame;
+  useFrame(({ gl }) => {
+    const { pose, focus, camera, radius } = frames[team];
     const portal = pose?.portal ?? 0;
     const shown = Boolean(pose) && (pose.flash > 0 || portal > 0 || pose.streaks > 0.01 || (pose.shock > 0 && pose.shock < 1));
     mesh.current.visible = shown;
@@ -109,10 +109,9 @@ export function Overlay() {
     uniforms.uCentre.value.set(((point.x + 1) / 2) * (x / y), (point.y + 1) / 2);
     uniforms.uFlash.value = pose.flash;
     uniforms.uShock.value = pose.shock;
-    uniforms.uShockSize.value = frame.radius;
+    uniforms.uShockSize.value = radius;
     uniforms.uStreaks.value = pose.streaks;
     uniforms.uInverted.value = pose.inverted ?? 0;
-    uniforms.uTinted.value = team === "esport" ? 1 : 0;
     uniforms.uPortal.value = portal;
   });
 

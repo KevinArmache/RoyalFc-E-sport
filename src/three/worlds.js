@@ -3,6 +3,6 @@
 //
 //   poseAt(type, phase, view), mixPose(a, b, t)   mise en scène selon le défilement (framing.js)
 //   poke(event, type)                             geste du visiteur sur l'objet
-//   animate(pose, { dt, time, pointer, type })    vie propre : complète la pose, place frame.ball et
-//                                                 frame.focus
+//   animate(pose, { dt, time, pointer, type })    vie propre : complète la pose, place ball et focus
+//                                                 dans frames[équipe]
 export const worlds = {};

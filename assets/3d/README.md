@@ -52,7 +52,7 @@ pose, il faut les refaire.
 
 | Football | E-sport | Moment |
 |---|---|---|
-| `ball.webp` | `pad.webp` | Ouverture de la page |
+| `ball.webp` | `pad.webp` | Ouverture de la page, page d'entrée et passage d'une équipe à l'autre |
 | `burst.webp` | `pad-parts.webp` | Origines, en pièces |
 | `lane-light.webp`, `lane-dark.webp` | `track-light.webp`, `track-dark.webp` | Entraînement, un par thème |
 | (dessin dans `stills.jsx`) | `duel-light.webp`, `duel-dark.webp` | Compétition, un par thème |

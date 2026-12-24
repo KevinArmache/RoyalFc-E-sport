@@ -1,7 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { DoubleSide, InstancedBufferAttribute, PlaneGeometry, ShaderMaterial, Vector3 } from "three";
-import { frame, poseOf, shared } from "./frame";
+import { frames, paints, poseOf, uTime } from "./frame";
 
 const confettiVertex = /* glsl */ `
   attribute vec4 aSeed;
@@ -53,14 +53,14 @@ export function Confetti({ team, height, front = "uPaper", count = 190 }) {
         depthWrite: false,
         side: DoubleSide,
         uniforms: {
-          uTime: shared.uTime,
-          uBack: shared.uInk,
-          uFront: shared[front],
+          uTime,
+          uBack: paints[team].uInk,
+          uFront: paints[team][front],
           uProgress: { value: 0 },
           uFrom: { value: new Vector3() },
         },
       }),
-    [front],
+    [team, front],
   );
 
   useLayoutEffect(() => {
@@ -75,7 +75,7 @@ export function Confetti({ team, height, front = "uPaper", count = 190 }) {
 
   useFrame(() => {
     const pose = poseOf(team);
-    const { ball } = frame;
+    const { ball } = frames[team];
     const shown = Boolean(pose) && pose.confetti > 0.001 && pose.confetti < 0.999;
     mesh.current.visible = shown;
     if (!shown) return;

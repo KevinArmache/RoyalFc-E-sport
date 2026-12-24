@@ -2,10 +2,10 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { CanvasTexture, Color, DoubleSide, NoColorSpace, ShaderMaterial, Vector3 } from "three";
 import { CROWN_MARK } from "@/components/site/marks";
-import { poseOf, shared } from "../frame";
+import { frames, paints, poseOf, uTime } from "../frame";
 import { axisAngle, multiply } from "../math";
 import { useMatcaps, useModel } from "../models";
-import { MATCAP } from "../shaders";
+import { CUT_FRAGMENT, CUT_VERTEX, MATCAP } from "../shaders";
 import { live } from "./life";
 import { CENTRE, PARTS } from "./pad";
 
@@ -27,9 +27,11 @@ const vertexShader = /* glsl */ `
   uniform vec4 uTurn[${COUNT}];
   uniform vec4 uPivot[${COUNT}]; // milieu de la pièce, demi-largeur
   uniform vec2 uKind[${COUNT}]; // matière, icône
+  uniform float uTime;
   varying vec3 vNormal2, vView, vRest;
   varying vec3 vIcon;
   varying float vKind, vLit, vOpen;
+  ${CUT_VERTEX}
 
   vec3 turn(vec4 q, vec3 p) {
     return p + 2.0 * cross(q.xyz, cross(q.xyz, p) + q.w * p);
@@ -42,7 +44,10 @@ const vertexShader = /* glsl */ `
     vec3 local = position - pivot.xyz;
     // Le coeur se consume quand la manette vole en éclats.
     if (index == 0) local *= 1.0 - move.w;
-    local = turn(uTurn[index], local) + pivot.xyz + move.xyz;
+    // Contre l'autre équipe, les commandes proches de la ligne flottent devant la coque.
+    float loose = uKind[index].x > 2.5 || uKind[index].x == 0.0 ? 1.0 : 0.0;
+    float peel = peelAt(pivot.xyz) * loose * (0.6 + 0.4 * sin(uTime * 1.1 + float(index) * 1.7));
+    local = turn(uTurn[index], local) * (1.0 - 0.12 * peel) + pivot.xyz + move.xyz + vec3(pivot.xy * 0.25, 0.42) * peel;
     vec4 view = modelViewMatrix * vec4(local, 1.0);
     vNormal2 = normalMatrix * turn(uTurn[index], normal);
     vView = -view.xyz;
@@ -52,6 +57,7 @@ const vertexShader = /* glsl */ `
     vLit = move.w;
     vOpen = 1.0 - uv.y;
     gl_Position = projectionMatrix * view;
+    vCut = cutAt(gl_Position);
   }
 `;
 
@@ -63,6 +69,7 @@ const fragmentShader = /* glsl */ `
   varying vec3 vIcon;
   varying float vKind, vLit, vOpen;
   ${MATCAP}
+  ${CUT_FRAGMENT}
 
   // Lumière qui déborde des anneaux et de la jointure sur la coque. Mêmes places que dans le modèle.
   float spill(vec3 p) {
@@ -130,7 +137,7 @@ const fragmentShader = /* glsl */ `
         color += uGlow * touched * (0.2 + 0.3 * heart);
       }
     }
-    gl_FragColor = vec4(min(color, 1.0) + dither(gl_FragCoord.xy), 1.0);
+    gl_FragColor = vec4(min(burn(color), 1.0) + dither(gl_FragCoord.xy), 1.0);
   }
 `;
 
@@ -210,18 +217,20 @@ export function Pads() {
           uBody: { value: body },
           uGloss: { value: black },
           uIcons: { value: icons },
-          uTime: shared.uTime,
+          uTime,
           uGlow: glow,
           uLight: { value: 1 },
           uCore: { value: 1 },
           uJoined: { value: 1 },
           uSurge: { value: 1 },
           uDeep: { value: deep },
+          uCut: frames.esport.cut,
+          uBurn: paints.esport.uAccent,
         },
       });
     return {
       geometry: centred,
-      materials: [make(live.own.parts, graphite, shared.uAccent, 1), make(live.rival.parts, white, COLD, 0)],
+      materials: [make(live.own.parts, graphite, paints.esport.uAccent, 1), make(live.rival.parts, white, COLD, 0)],
     };
   }, [model, graphite, white, black]);
 
@@ -302,7 +311,7 @@ export function Crown() {
         fragmentShader: crownFragment,
         side: DoubleSide,
         transparent: true,
-        uniforms: { uGold: { value: gold }, uGlow: shared.uAccent, uAlpha: { value: 0 }, uLight: { value: 1 } },
+        uniforms: { uGold: { value: gold }, uGlow: paints.esport.uAccent, uAlpha: { value: 0 }, uLight: { value: 1 } },
       }),
     [gold],
   );

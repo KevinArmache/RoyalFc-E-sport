@@ -2,9 +2,9 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { CanvasTexture, NoColorSpace, ShaderMaterial, Vector3, Vector4 } from "three";
 import { FOOTBALL_MARK } from "@/components/site/marks";
-import { frame, poseOf, shared } from "../frame";
+import { frames, paints, poseOf, uTime } from "../frame";
 import { useMatcaps, useModel } from "../models";
-import { MATCAP } from "../shaders";
+import { CUT_FRAGMENT, CUT_VERTEX, MATCAP } from "../shaders";
 
 const PANELS = 32;
 
@@ -17,6 +17,7 @@ const vertexShader = /* glsl */ `
   varying vec3 vNormal2, vView;
   varying vec2 vFlat;
   varying float vEdge, vPanel, vUp, vAway;
+  ${CUT_VERTEX}
 
   vec3 turn(vec3 p, vec3 axis, float angle) {
     float c = cos(angle), s = sin(angle);
@@ -32,17 +33,19 @@ const vertexShader = /* glsl */ `
     // Les panneaux arrivent l'un après l'autre : le ballon se construit sous les yeux.
     float away = clamp(uExplode * 1.9 - far.w * 0.9, 0.0, 1.0);
     away = away * away * (3.0 - 2.0 * away);
-    float angle = tumble.w * away + uTime * 0.16 * tumble.w * away * 0.2;
+    // Contre l'autre équipe, ceux qui touchent la ligne se soulèvent et tournoient.
+    float peel = peelAt(centre) * (0.55 + 0.45 * sin(uTime * 0.9 + far.w * 30.0));
+    float angle = tumble.w * away + uTime * 0.16 * tumble.w * away * 0.2 + tumble.w * 0.16 * peel;
     vec3 local = turn(position - centre, tumble.xyz, angle);
     vec3 drift = vec3(sin(uTime * 0.5 + far.w * 40.0), cos(uTime * 0.42 + far.w * 25.0), 0.0) * 0.12;
-    vec3 spot = centre * (1.0 + 0.5 * sin(3.14159 * away)) + (far.xyz + drift) * away;
+    vec3 spot = centre * (1.0 + 0.5 * sin(3.14159 * away) + 0.34 * peel) + (far.xyz + drift) * away;
 
     // Un panneau qui dérive sous le texte se réduit jusqu'à disparaître : à gauche sur un écran large,
     // en bas sur un écran étroit.
     vec4 place = projectionMatrix * modelViewMatrix * vec4(spot, 1.0);
     vec2 screen = place.xy / max(place.w, 0.01);
     float free = smoothstep(-0.22, 0.06, mix(screen.x + 0.02, screen.y - 0.02, uPortrait));
-    local *= mix(1.0, free, smoothstep(0.02, 0.22, away));
+    local *= mix(1.0, free, smoothstep(0.02, 0.22, away)) * (1.0 - 0.3 * peel);
 
     vec4 world = modelMatrix * vec4(spot + local, 1.0);
     vec4 view = viewMatrix * world;
@@ -53,8 +56,9 @@ const vertexShader = /* glsl */ `
     vFlat = vec2(uv.x, 1.0 - uv.y);
     vEdge = 1.0 - uv1.y;
     vPanel = floor(uv1.x * ${PANELS}.0);
-    vAway = away;
+    vAway = max(away, peel);
     gl_Position = projectionMatrix * view;
+    vCut = cutAt(gl_Position);
   }
 `;
 
@@ -65,6 +69,7 @@ const fragmentShader = /* glsl */ `
   varying vec2 vFlat;
   varying float vEdge, vPanel, vUp, vAway;
   ${MATCAP}
+  ${CUT_FRAGMENT}
 
   // Petits creux du cuir, en quinconce.
   float leather(vec2 p) {
@@ -102,7 +107,7 @@ const fragmentShader = /* glsl */ `
     color *= 1.0 - 0.5 * smoothstep(0.9, 1.0, vEdge) * (pentagon ? 0.6 : 1.0) * (1.0 - 0.6 * vAway);
     // Ombre du sol sur le dessous.
     color *= 1.0 - 0.42 * uGround * smoothstep(0.35, -0.95, vUp);
-    gl_FragColor = vec4(color + dither(gl_FragCoord.xy), 1.0);
+    gl_FragColor = vec4(burn(color) + dither(gl_FragCoord.xy), 1.0);
   }
 `;
 
@@ -178,10 +183,12 @@ export function Ball() {
       vertexShader,
       fragmentShader,
       uniforms: {
-        uTime: shared.uTime,
+        uTime,
         uExplode: { value: 0 },
         uPortrait: { value: 0 },
         uGround: { value: 0 },
+        uCut: frames.football.cut,
+        uBurn: paints.esport.uAccent,
         uCentres: { value: centres },
         uScatter: { value: far },
         uTumble: { value: tumble },
@@ -197,12 +204,12 @@ export function Ball() {
     root.current.visible = Boolean(pose);
     if (!pose) return;
     const { size, squash, q } = pose;
-    root.current.position.copy(frame.ball);
+    root.current.position.copy(frames.football.ball);
     root.current.scale.set(size * (1 + squash * 0.5), size * (1 - squash), size * (1 + squash * 0.5));
     body.current.quaternion.fromArray(q);
     const { uniforms } = body.current.material;
     uniforms.uExplode.value = pose.explode;
-    uniforms.uPortrait.value = frame.portrait;
+    uniforms.uPortrait.value = frames.football.portrait;
     uniforms.uGround.value = pose.shadow;
   });
 

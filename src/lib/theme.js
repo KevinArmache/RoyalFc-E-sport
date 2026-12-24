@@ -29,6 +29,13 @@ export function applyAppearance(pathname, { sections, adminPaths, lastSectionKey
 
   const first = pathname.split("/")[1];
   let section = "football";
+  if (first === "") {
+    // Page d'entrée : chaque équipe garde ses couleurs d'origine, et la page celles du football, en haut
+    // de l'écran sur un téléphone.
+    root.dataset.section = "football";
+    root.dataset.theme = "light";
+    return;
+  }
   if (first === "football" || first === "esport") {
     section = first;
     try {
@@ -52,6 +59,18 @@ export function applyAppearance(pathname, { sections, adminPaths, lastSectionKey
 
   root.dataset.section = section;
   root.dataset.theme = theme;
+}
+
+// Thème que le visiteur trouvera en entrant dans une section.
+export function themeOf(section) {
+  const { storageKey, defaultTheme } = SECTIONS[section];
+  try {
+    const saved = localStorage.getItem(storageKey);
+    if (saved === "light" || saved === "dark") return saved;
+  } catch {
+    // Stockage indisponible : le thème par défaut.
+  }
+  return defaultTheme;
 }
 
 export const appearanceScript = `(${applyAppearance.toString()})(location.pathname,${JSON.stringify(appearanceConfig)})`;

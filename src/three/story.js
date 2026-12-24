@@ -28,9 +28,12 @@ function emit(event) {
   for (const listener of listeners) listener(event);
 }
 
+// La scène relit ce qu'elle doit afficher.
+export const touchStory = () => emit({ type: "layout" });
+
 export function setStory(next) {
   Object.assign(story, next);
-  emit({ type: "layout" });
+  touchStory();
 }
 
 export function clearStory() {

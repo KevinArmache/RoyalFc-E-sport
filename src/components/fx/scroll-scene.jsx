@@ -3,6 +3,9 @@
 import { useEffect, useRef } from "react";
 import { layOutRest } from "@/components/fx/first-paint";
 
+// Une page peut les charger d'avance pour la suivante.
+export const loadEffectsCode = () => import("@/components/fx/scroll-effects");
+
 // Charge les animations de défilement une fois la page affichée. Renvoie de quoi tout remettre à
 // plat : Next garde les pages quittées dans le document, elles ne doivent plus rien animer.
 export function loadScrollEffects(root) {
@@ -10,7 +13,7 @@ export function loadScrollEffects(root) {
   let cancelled = false;
   const start = async () => {
     // Les repères se calculent sur la page entière : elle doit être mise en page avant.
-    const [{ mountScrollEffects }] = await Promise.all([import("@/components/fx/scroll-effects"), layOutRest(root)]);
+    const [{ mountScrollEffects }] = await Promise.all([loadEffectsCode(), layOutRest(root)]);
     if (!cancelled) stop = mountScrollEffects(root);
   };
 

@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { ArrowRightIcon } from "lucide-react";
+import { SplitWords } from "@/components/fx/split-words";
 import { JsonLd } from "@/components/json-ld";
+import { Entrance } from "@/components/site/entrance";
+import { SeamLine } from "@/components/site/seam-line";
 import { TeamLogo } from "@/components/site/team-logo";
+import { HeroStill } from "@/components/story/stills";
 import { defaultSections } from "@/cms/pages";
 import { getSections, getSettings } from "@/lib/content";
 import { clubJsonLd, cmsMetadata } from "@/lib/seo";
@@ -10,64 +14,81 @@ import { cn } from "@/lib/utils";
 
 export const generateMetadata = () => cmsMetadata("home");
 
-// Choix de l'équipe : deux moitiés d'écran, côte à côte sur ordinateur, l'une au-dessus de
-// l'autre sur téléphone. Le nom du club se lit à cheval sur les deux.
+// Page d'entrée : un seul objet au milieu de l'écran, ballon d'un côté de la ligne et manette de
+// l'autre. Le côté choisi envahit l'écran, et son objet part prendre sa place dans la section.
 export default async function HomePage() {
   const [[section = defaultSections("home")[0]], { name }] = await Promise.all([getSections("home"), getSettings()]);
   const { footballWord, esportWord, footballButton, esportButton } = section.content;
+  // Les deux mots gardent la même taille : celle où le plus long tient de son côté.
+  const letters = Math.max(footballWord.length, esportWord.length, 6);
 
   return (
-    <main id="content" className="flex min-h-dvh flex-col overflow-hidden lg:flex-row">
+    <main id="content">
       <JsonLd data={await clubJsonLd()} />
       <h1 className="sr-only">{name} : choisissez votre équipe</h1>
-      <TeamPanel team="football" theme="light" word={footballWord} button={footballButton} />
-      <TeamPanel team="esport" theme="dark" word={esportWord} button={esportButton} />
+      <Entrance>
+        <TeamPanel team="football" theme="light" word={footballWord} button={footballButton} letters={letters} />
+        <TeamPanel team="esport" theme="dark" word={esportWord} button={esportButton} letters={letters} />
+        <SeamLine className="absolute inset-0 z-20" />
+      </Entrance>
     </main>
   );
 }
 
-function TeamPanel({ team, theme, word, button }) {
+// Chaque équipe occupe tout l'écran, l'e-sport par-dessus le football, découpé par la ligne. La découpe
+// change à chaque image : elle a son propre bloc, pour ne pas recalculer les couleurs avec elle.
+function TeamPanel({ team, theme, word, button, letters }) {
   const { href, name } = TEAMS[team];
   const first = team === "football";
 
-  return (
+  const panel = (
     <Link
       href={href}
-      aria-label={`Entrer dans la section ${name}`}
+      aria-label={`${button} : entrer dans la section ${name}`}
+      draggable={false}
       data-section={team}
       data-theme={theme}
       data-spotlight=""
       // Le halo peut suivre la souris avant la fin du chargement (FxRuntime).
       suppressHydrationWarning
-      className={cn(
-        "group flex min-h-[50dvh] flex-1 basis-0 flex-col items-center justify-center gap-6 overflow-hidden bg-background px-5 text-foreground",
-        "transition-[flex-grow] duration-700 ease-expo focus-visible:-outline-offset-8 lg:min-h-dvh lg:hover:grow-[1.4] lg:focus-visible:grow-[1.4]",
-        first ? "pt-10 pb-20 lg:pb-10" : "pt-20 pb-10 lg:pt-10",
-      )}
+      className="group absolute inset-0 overflow-clip bg-background text-foreground transition-colors duration-500 outline-none select-none"
     >
-      {/* Moitié du nom du club, collée à la ligne de partage. */}
       <span
-        aria-hidden="true"
         className={cn(
-          "pointer-events-none absolute text-[clamp(2.75rem,13vw,8.5rem)] leading-none font-extrabold tracking-tighter whitespace-nowrap",
-          "lg:top-[7vh] lg:text-[clamp(4rem,8vw,9.5rem)]",
-          first ? "bottom-2 text-foreground lg:right-[0.18em] lg:bottom-auto" : "top-2 text-primary-text lg:left-[0.18em]",
+          "absolute inset-0 flex flex-col gap-3 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-8 wide:justify-between lg:px-10 lg:py-8",
+          "transition-[opacity,translate] duration-500 ease-expo",
+          first
+            ? "group-data-leaving/entrance:-translate-y-10 group-data-leaving/entrance:opacity-0"
+            : "flex-col-reverse items-end group-data-leaving/entrance:translate-y-10 group-data-leaving/entrance:opacity-0",
         )}
       >
-        {word}
-      </span>
-
-      <TeamLogo
-        team={team}
-        className="h-auto max-h-[22dvh] w-auto transition-transform duration-700 ease-expo group-hover:scale-105 lg:mt-[12vh] lg:max-h-[42vh]"
-      />
-      <span className="inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 text-base font-bold tracking-tight text-primary-foreground transition-shadow duration-300 group-hover:shadow-glow">
-        {button}
-        <ArrowRightIcon
+        <span
           aria-hidden="true"
-          className="size-5 transition-transform duration-300 group-hover:translate-x-1"
-        />
+          className={cn(
+            "leading-[0.88] font-extrabold tracking-tighter whitespace-nowrap",
+            "text-[length:min(calc(186vw/var(--letters)),16svh)] wide:text-[length:min(calc(96vw/var(--letters)),27svh)]",
+            !first && "text-primary-text",
+          )}
+          style={{ "--letters": letters }}
+        >
+          <SplitWords text={word} delay={first ? 0 : 160} />
+        </span>
+        <span className={cn("flex animate-rise-in items-center gap-4 [animation-delay:450ms]", !first && "flex-row-reverse")}>
+          <TeamLogo team={team} className="h-16 w-auto sm:h-20 lg:h-24" />
+          <span className="inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 text-base font-bold tracking-tight text-primary-foreground outline-offset-4 outline-primary transition-shadow duration-300 group-hover:shadow-glow group-focus-visible:outline-2">
+            {button}
+            <ArrowRightIcon aria-hidden="true" className="size-5 transition-transform duration-300 group-hover:translate-x-1" />
+          </span>
+        </span>
+      </span>
+      <span
+        data-seam-anchor=""
+        aria-hidden="true"
+        className="absolute top-1/2 left-1/2 block aspect-square w-[min(76vw,36dvh)] -translate-1/2 wide:w-[min(44vw,66dvh)]"
+      >
+        <HeroStill team={team} />
       </span>
     </Link>
   );
+  return first ? panel : <div data-side={team} className="absolute inset-0">{panel}</div>;
 }

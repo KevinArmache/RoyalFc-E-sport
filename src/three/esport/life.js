@@ -3,7 +3,7 @@
 // branchée à l'ordinateur anime celle de l'écran.
 
 import { Vector3 } from "three";
-import { frame } from "../frame";
+import { frames } from "../frame";
 import { axisAngle, clamp, multiply, slerp, smooth } from "../math";
 import { hitsAt } from "./beats";
 import { fightAt } from "./fight";
@@ -169,10 +169,10 @@ export function createLife() {
       placeParts(rival.parts, { burst: pose.burst, pressed: live.fight.pressed.rival, drift: time });
     }
 
-    frame.ball.copy(own.position);
-    if (pose.start > 0) worldSpot("start", frame.focus);
-    else if (pose.finish > 0) frame.focus.copy(rival.position);
-    else frame.focus.copy(own.position);
+    const { ball, focus } = frames.esport;
+    ball.copy(own.position);
+    if (pose.start > 0) worldSpot("start", focus);
+    else focus.copy(pose.finish > 0 ? rival.position : own.position);
   }
 
   return { poke, animate };

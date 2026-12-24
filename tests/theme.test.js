@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { appearanceConfig, appearanceScript, applyAppearance } from "@/lib/theme";
+import { appearanceConfig, appearanceScript, applyAppearance, themeOf } from "@/lib/theme";
 
 // Le strict nécessaire d'un navigateur : <html>, la préférence de l'appareil et le stockage.
 function openBrowser({ stored = {}, prefersDark = false, storageBlocked = false } = {}) {
@@ -41,6 +41,21 @@ describe("couleurs de la page", () => {
     expect(visit("/contact")).toBe("esport dark");
     visit("/football");
     expect(visit("/sponsors")).toBe("football light");
+  });
+
+  it("sont toujours celles du football clair sur la page d'entrée", () => {
+    const visit = openBrowser({ stored: { "rfc-theme-football": "dark" } });
+    visit("/esport");
+    expect(visit("/")).toBe("football light");
+    // La dernière section visitée reste l'e-sport.
+    expect(visit("/contact")).toBe("esport dark");
+  });
+
+  it("sont connues avant d'entrer dans une section", () => {
+    openBrowser({ stored: { "rfc-theme-football": "dark", "rfc-theme-esport": "rose" } });
+    expect([themeOf("football"), themeOf("esport")]).toEqual(["dark", "dark"]);
+    openBrowser({ storageBlocked: true });
+    expect([themeOf("football"), themeOf("esport")]).toEqual(["light", "dark"]);
   });
 
   it("suivent l'appareil dans le dashboard et les pages de connexion", () => {

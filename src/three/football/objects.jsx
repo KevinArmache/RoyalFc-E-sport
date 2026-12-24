@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import {
   CircleGeometry, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, Matrix4, Quaternion, ShaderMaterial, Vector3,
 } from "three";
-import { frame, poseOf, shared } from "../frame";
+import { frames, paints, poseOf } from "../frame";
 import { useMatcaps, useModel } from "../models";
 import { MATCAP } from "../shaders";
 import { lerp, smooth } from "../math";
@@ -59,7 +59,7 @@ function useInkMaterial(stripe = 0) {
         uniforms: {
           uWhite: { value: white },
           uBlack: { value: black },
-          uDark: shared.uDark,
+          uDark: paints.football.uDark,
           uAlpha: { value: 1 },
           uStripe: { value: stripe },
         },
@@ -75,7 +75,7 @@ export function Cones() {
 
   useFrame(() => {
     const pose = poseOf("football");
-    const { ball, portrait } = frame;
+    const { ball, portrait } = frames.football;
     const shown = Boolean(pose) && pose.cones > 0.004;
     mesh.current.visible = shown;
     if (!shown) return;
@@ -134,7 +134,7 @@ export function Goal() {
         depthWrite: false,
         side: DoubleSide,
         uniforms: {
-          uInk: shared.uInk,
+          uInk: paints.football.uInk,
           uAlpha: { value: 1 },
           uBulge: { value: 0 },
           uHit: { value: new Vector3(-7.2, 5.9, -4) },
@@ -197,7 +197,7 @@ export function Team() {
         fragmentShader: teamFragment,
         transparent: true,
         depthWrite: false,
-        uniforms: { uInk: shared.uInk, uPaper: shared.uPaper },
+        uniforms: { uInk: paints.football.uInk, uPaper: paints.football.uPaper },
       }),
     [],
   );
@@ -265,7 +265,7 @@ export function Crown() {
 
   useFrame(() => {
     const pose = poseOf("football");
-    const { ball } = frame;
+    const { ball } = frames.football;
     const shown = Boolean(pose) && pose.crown > 0.004;
     mesh.current.visible = shown;
     if (!shown) return;

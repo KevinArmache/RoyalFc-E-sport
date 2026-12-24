@@ -14,6 +14,33 @@ export const MATCAP = /* glsl */ `
   }
 `;
 
+// Écran partagé entre les deux équipes (frame.js, cut). Les morceaux de l'objet proches de la ligne se
+// détachent, et ce qui la touche rougeoie. Sans partage, uCut.w vaut 0 et rien ne change.
+export const CUT_VERTEX = /* glsl */ `
+  uniform vec4 uCut;
+  varying float vCut;
+  // Distance à la ligne d'un point projeté, en rayons de l'objet. Négative du côté visible.
+  float cutAt(vec4 projected) {
+    return dot(uCut.xyz, vec3(projected.xy / max(projected.w, 0.01), 1.0));
+  }
+  // Part du détachement d'un morceau, selon la place de son milieu.
+  float peelAt(vec3 middle) {
+    if (uCut.w <= 0.0) return 0.0;
+    return uCut.w * smoothstep(-0.62, 0.1, cutAt(projectionMatrix * modelViewMatrix * vec4(middle, 1.0)));
+  }
+`;
+
+export const CUT_FRAGMENT = /* glsl */ `
+  uniform vec4 uCut;
+  uniform vec3 uBurn;
+  varying float vCut;
+  vec3 burn(vec3 color) {
+    if (uCut.w <= 0.0) return color;
+    float near = max(-vCut, 0.0);
+    return mix(color, uBurn, uCut.w * 0.75 * exp(-near * 11.0)) + uBurn * uCut.w * 0.5 * exp(-near * 42.0);
+  }
+`;
+
 export const LINES = /* glsl */ `
   float segment(vec2 p, vec2 a, vec2 b) {
     vec2 ab = b - a;

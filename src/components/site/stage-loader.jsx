@@ -3,10 +3,11 @@
 import dynamic from "next/dynamic";
 import { Component, useEffect, useState } from "react";
 import { loadScene } from "@/three/scenes";
+import { castOf, seam } from "@/three/seam";
 import { story, subscribeStory } from "@/three/story";
 
-// Scène 3D : environ 300 Ko de code, chargés seulement après la page, si l'appareil s'y prête et si
-// une page raconte une histoire. Sinon les images fixes restent en place.
+// Scène 3D : environ 300 Ko de code, chargés seulement après la page, si l'appareil s'y prête et si la
+// page montre un objet. Sinon les images fixes restent en place.
 const Stage = dynamic(() => import("@/three/stage"), { ssr: false });
 
 function canRender3D() {
@@ -61,10 +62,10 @@ export function StageLoader() {
 
     let idle = 0;
     const start = () => {
-      if (idle || story.chapters.length === 0 || document.readyState !== "complete") return;
+      if (idle || (story.chapters.length === 0 && !seam.entrance) || document.readyState !== "complete") return;
       const run = () => {
         // En même temps que le canvas, sans attendre qu'il la demande. Un échec sera signalé par lui.
-        loadScene[story.team]().catch(() => {});
+        for (const team of castOf().split(" ")) loadScene[team]().catch(() => {});
         setShow(true);
       };
       // Safari n'a pas requestIdleCallback.

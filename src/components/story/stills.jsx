@@ -12,18 +12,19 @@ const HEROES = {
   esport: ["pad", "pad-crowned"],
 };
 
-// Même cadrage que les poses hero et crowned : la 3D prend le relais sans saut.
-export function HeroStill({ team, crowned = false }) {
+// Même cadrage que les poses hero et crowned : la 3D prend le relais sans saut. preload : visible dès
+// l'arrivée sur la page.
+export function HeroStill({ team, crowned = false, preload = true, className }) {
   return (
     <Image
       src={`/stills/${HEROES[team][crowned ? 1 : 0]}.webp`}
       alt=""
       width={1200}
       height={1200}
-      preload
+      preload={preload}
       draggable={false}
       sizes="(min-aspect-ratio: 11/10) min(44rem, 45vw), 80vw"
-      className="size-full transition-opacity duration-300 stage:opacity-0 motion-safe:no-stage:animate-float"
+      className={cn("size-full transition-opacity duration-300 stage:opacity-0 motion-safe:no-stage:animate-float", className)}
     />
   );
 }

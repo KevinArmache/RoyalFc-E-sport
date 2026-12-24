@@ -23,6 +23,20 @@
 @custom-variant no-stage (&:where([data-stage="off"] *));
 @custom-variant stage (&:where([data-stage="on"] *));
 
+/* Place de la ligne entre les deux équipes, écrite à chaque image (three/seam.js). Sans héritage : seuls
+   les éléments qui la portent sont recalculés, pas tout leur contenu. */
+@property --at {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+@property --middle {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 50%;
+}
+
 @theme {
   /* Largeur maximale du contenu (max-w-wide) : au-delà, il reste centré. */
   --container-wide: 120rem;
@@ -727,6 +741,34 @@ body {
     background: linear-gradient(var(--primary), var(--primary)) no-repeat 0 0 / 0% 100%;
     -webkit-background-clip: text;
     background-clip: text;
+  }
+
+  /* Côté de chaque équipe quand elles se partagent l'écran. --at : place de la ligne, de -1 (tout à
+     l'e-sport) à 1 (tout au football). Mêmes valeurs dans three/seam.js. */
+  [data-side] {
+    --middle: calc(50% + var(--at, 0) * 58%);
+  }
+
+  [data-side="football"] {
+    clip-path: polygon(0 -99%, 100% -99%, 100% calc(var(--middle) - 8%), 0 calc(var(--middle) + 8%));
+  }
+
+  [data-side="esport"] {
+    clip-path: polygon(0 calc(var(--middle) + 8%), 100% calc(var(--middle) - 8%), 100% 199%, 0 199%);
+  }
+
+  @media (min-aspect-ratio: 11/10) {
+    [data-side] {
+      --middle: calc(50% + var(--at, 0) * 56%);
+    }
+
+    [data-side="football"] {
+      clip-path: polygon(-99% 0, calc(var(--middle) + 6%) 0, calc(var(--middle) - 6%) 100%, -99% 100%);
+    }
+
+    [data-side="esport"] {
+      clip-path: polygon(calc(var(--middle) + 6%) 0, 199% 0, 199% 100%, calc(var(--middle) - 6%) 100%);
+    }
   }
 
   .fx-header-scroll {

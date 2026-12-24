@@ -1,5 +1,6 @@
 import { Confetti } from "../confetti";
 import { preloadModels } from "../models";
+import { Overlay } from "../overlay";
 import { worlds } from "../worlds";
 import { Ball } from "./ball";
 import { BallShadow, Pitch, TrainingGround } from "./ground";
@@ -24,6 +25,7 @@ export default function FootballScene() {
       <Goal />
       <Crown />
       <Confetti team="football" height={1.1} />
+      <Overlay team="football" />
     </>
   );
 }

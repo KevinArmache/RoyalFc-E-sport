@@ -1,5 +1,6 @@
 import { Confetti } from "../confetti";
 import { preloadModels } from "../models";
+import { Overlay } from "../overlay";
 import { worlds } from "../worlds";
 import { Bolts, HealthBars, Notes, Track } from "./action";
 import { Aura, Circuit, Floor } from "./decor";
@@ -25,6 +26,7 @@ export default function EsportScene() {
       <Notes />
       <Crown />
       <Confetti team="esport" height={1.4} front="uAccent" />
+      <Overlay team="esport" />
     </>
   );
 }

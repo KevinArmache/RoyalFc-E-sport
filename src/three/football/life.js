@@ -1,7 +1,7 @@
 // Vie propre du ballon, par-dessus la pose : flottement, regard vers le pointeur, rebond, élan, et
 // coup de pied au dernier chapitre.
 
-import { frame } from "../frame";
+import { frames } from "../frame";
 import { axisAngle, bump, clamp, easeOut, multiply } from "../math";
 
 const GRAVITY = 26;
@@ -9,6 +9,7 @@ const GRAVITY = 26;
 const KICK = { away: 0.85, back: 1.9, reach: 58 };
 
 export function createLife() {
+  const { ball, focus } = frames.football;
   const state = { hop: 0, hopSpeed: 0, dent: 0, spin: 0, spinSpeed: 0, kick: null };
 
   function poke({ gesture, dx }, type) {
@@ -48,7 +49,7 @@ export function createLife() {
       pose.q,
     );
     pose.squash += state.dent;
-    frame.ball.set(pose.bx, pose.by + Math.sin(time * 1.25) * 0.075 * pose.float + state.hop * pose.size, pose.bz);
+    ball.set(pose.bx, pose.by + Math.sin(time * 1.25) * 0.075 * pose.float + state.hop * pose.size, pose.bz);
 
     if (state.kick !== null) {
       state.kick += dt;
@@ -56,12 +57,12 @@ export function createLife() {
       const out = clamp(state.kick / away);
       const home = easeOut(clamp((state.kick - away) / back));
       const z = state.kick < away ? -reach * (1 - (1 - out) ** 1.7) : -reach * (1 - home);
-      frame.ball.z += z;
-      frame.ball.y += state.kick < away ? 9 * bump(out, 0, 1) : 1.6 * bump(state.kick, away, away + 0.5);
+      ball.z += z;
+      ball.y += state.kick < away ? 9 * bump(out, 0, 1) : 1.6 * bump(state.kick, away, away + 0.5);
       pose.q = multiply(axisAngle(1, 0, 0, z), pose.q);
       if (state.kick >= away + back) state.kick = null;
     }
-    frame.focus.copy(frame.ball);
+    focus.copy(ball);
   }
 
   return { poke, animate };
