@@ -15,8 +15,8 @@ export async function SiteFooter({ team }) {
   return (
     <footer className="relative z-20 overflow-hidden border-t border-border bg-background [contain-intrinsic-size:auto_28rem] [content-visibility:auto]">
       <div className="mx-auto flex w-full max-w-wide flex-col gap-6 px-5 pt-10 pb-6 sm:px-8 lg:px-10">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-          <p className="flex items-center gap-2.5 text-lg font-extrabold tracking-tight">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <p className="flex shrink-0 items-center gap-2.5 text-lg font-extrabold tracking-tight whitespace-nowrap">
             <Mark name={team ?? "crown"} className="text-primary-text" />
             {team ? TEAMS[team].name : name}
           </p>

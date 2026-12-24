@@ -32,7 +32,7 @@ export function StreamStage({ url, title, picture, children }) {
         />
       )}
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-t from-background via-background/45 to-transparent" />
-      <div className="flex flex-col gap-6 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-10">
+      <div className="flex flex-col gap-6 p-5 sm:p-10 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">{children}</div>
         <div className="flex shrink-0 flex-wrap gap-3">
           {player && (

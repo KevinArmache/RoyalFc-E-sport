@@ -2,6 +2,7 @@ import { MapPinIcon } from "lucide-react";
 import { Countdown } from "@/components/team/countdown";
 import { Crest } from "@/components/team/crest";
 import { ExampleBadge, exampleProps } from "@/components/team/example-badge";
+import { LiveDot } from "@/components/team/live-dot";
 import { Badge } from "@/components/ui/badge";
 import { formatDay, formatTime } from "@/lib/format";
 import { contextOf } from "@/lib/matches";
@@ -27,7 +28,7 @@ export function NextMatch({ match, team, timeZone, as: Heading = "h3" }) {
         </Heading>
         {live && (
           <Badge className="gap-1.5">
-            <span aria-hidden="true" className="size-2 animate-pulse rounded-full bg-current" />
+            <LiveDot />
             En direct
           </Badge>
         )}

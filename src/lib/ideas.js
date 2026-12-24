@@ -5,7 +5,7 @@ export function splitIdeas(text, max = 190) {
   return (text ?? "")
     .split(/\n\s*\n/)
     .flatMap((paragraph) => {
-      const sentences = paragraph.trim().match(/[^.!?…]+(?:[.!?…]+["»)]*|$)\s*/g) ?? [];
+      const sentences = paragraph.trim().match(/[^.!?…]+(?:[.!?…]+(?:\s*["»)])*|$)\s*/g) ?? [];
       const ideas = [];
       for (const sentence of sentences) {
         const last = ideas.at(-1);

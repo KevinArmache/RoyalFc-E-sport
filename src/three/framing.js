@@ -11,8 +11,9 @@ export const distanceFor = (view, fov, pixels, radius = 1) =>
   Math.hypot(view.height / 2 / Math.tan((fov * Math.PI) / 360) / pixels, 1) * radius;
 
 // Même chose avec le diamètre de l'objet en part de la hauteur (paysage) ou de la largeur (portrait).
-export const fit = (view, fov, landscape, portrait, radius = 1) =>
-  distanceFor(view, fov, pick(view, (landscape * view.visible) / 2, (portrait * view.width) / 2), radius);
+// widest : en paysage, part de la largeur à ne pas dépasser, pour rester à côté du texte.
+export const fit = (view, fov, landscape, portrait, radius = 1, widest = Infinity) =>
+  distanceFor(view, fov, pick(view, Math.min(landscape * view.visible, widest * view.width) / 2, (portrait * view.width) / 2), radius);
 
 // Cadre réservé à l'objet en haut de la page, ou à défaut le milieu de l'écran.
 export const anchorOf = (view) =>

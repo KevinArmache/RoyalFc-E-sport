@@ -83,9 +83,10 @@ function origins({ enter, u, v }, view) {
   const turn = 1 - smooth(gathered);
   return {
     fov: 30,
-    dist: lerp(fit(view, 30, 0.4, 0.54, PAD_RADIUS), fit(view, 30, 0.62, 0.78, PAD_RADIUS), smooth(gathered, 0.15, 1)),
+    // Démontée, elle s'étale sur trois fois sa taille : d'où une largeur limitée.
+    dist: lerp(fit(view, 30, 0.4, 0.54, PAD_RADIUS, 0.23), fit(view, 30, 0.62, 0.78, PAD_RADIUS), smooth(gathered, 0.15, 1)),
     // Vue de côté, les couches s'étalent ; la caméra revient de face à mesure qu'elles se referment.
-    px: pick(view, lerp(0.3, 0.315, turn), lerp(0.5, 0.56, turn)),
+    px: pick(view, lerp(0.3, 0.308, turn), lerp(0.5, 0.56, turn)),
     py: pick(view, 0.5, 0.34),
     yaw: 1.3 * turn - 0.1 * smooth(v, POWER, 1),
     pitch: 0.05 + 0.24 * turn,
@@ -142,7 +143,7 @@ function competition({ enter, u, v }, view) {
   const chase = smooth(v, 0.2, 0.5);
   const burst = ramp(v, HIT, 0.96);
   const fov = lerp(32, pick(view, 38, 46), aim);
-  const wide = fit(view, 32, lerp(0.82, 0.88, u), 0.94, 2.8);
+  const wide = fit(view, 32, lerp(0.82, 0.88, u), 0.94, 2.8, lerp(0.5, 0.54, u));
   const close = fit(view, fov, 0.98, 1.12, 2.2);
   return {
     fov,

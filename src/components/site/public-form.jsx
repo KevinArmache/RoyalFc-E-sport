@@ -32,7 +32,7 @@ function Sent({ mark, children }) {
   return (
     <div ref={ref} role="status" tabIndex={-1} className="flex scroll-mt-28 animate-rise-in flex-col items-start gap-6 rounded-lg border border-border bg-card p-6 outline-none sm:p-10">
       <Mark name={mark} className="size-16 animate-pop text-primary-text" />
-      <p className="text-3xl leading-none font-extrabold tracking-tighter sm:text-5xl">Merci !</p>
+      <p className="text-3xl leading-none font-extrabold tracking-tighter sm:text-5xl">Merci&nbsp;!</p>
       <p className="max-w-prose text-pretty text-muted-foreground">{children}</p>
     </div>
   );

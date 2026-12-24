@@ -2,8 +2,11 @@ import { ArrowUpRightIcon } from "lucide-react";
 import { reveal } from "@/components/fx/reveal";
 import { StreamStage } from "@/components/esport/stream-stage";
 import { ExampleBadge, exampleProps } from "@/components/team/example-badge";
+import { LiveDot } from "@/components/team/live-dot";
 import { Badge } from "@/components/ui/badge";
 import { formatDay, formatTime } from "@/lib/format";
+import { gridColumns, gridSpan } from "@/lib/grid";
+import { cn } from "@/lib/utils";
 
 const PLATFORMS = { TWITCH: "Twitch", YOUTUBE: "YouTube", KICK: "Kick", TIKTOK: "TikTok", FACEBOOK: "Facebook" };
 
@@ -21,7 +24,7 @@ export function LiveStream({ stream, timeZone, as: Heading = "h3" }) {
           <div className="flex flex-wrap gap-2">
             {isLive ? (
               <Badge>
-                <span aria-hidden="true" className="size-2 animate-pulse rounded-full bg-current" />
+                <LiveDot />
                 En direct
               </Badge>
             ) : (
@@ -44,13 +47,13 @@ export function LiveStream({ stream, timeZone, as: Heading = "h3" }) {
 // Les autres diffusions : directs annoncés et chaînes à suivre.
 export function StreamList({ streams, timeZone, as: Heading = "h3" }) {
   return (
-    <ul className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
-      {streams.map((stream) => {
+    <ul className={cn("grid gap-3 sm:gap-4", gridColumns(streams.length))}>
+      {streams.map((stream, index) => {
         const { id, title, url, platform, startsAt, isLive, isExample } = stream;
         const credit = creditOf(stream);
         const planned = startsAt && !isLive;
         return (
-          <li key={id} {...exampleProps(stream)} {...reveal}>
+          <li key={id} {...exampleProps(stream)} {...reveal} className={gridSpan(index, streams.length)}>
             <article data-spotlight="" suppressHydrationWarning className="group flex h-full min-h-52 flex-col justify-between gap-8 overflow-hidden rounded-lg border border-border bg-card p-5 sm:p-6">
               <div className="flex items-start justify-between gap-3">
                 <span className="flex flex-wrap gap-2">

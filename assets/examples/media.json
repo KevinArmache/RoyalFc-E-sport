@@ -169,15 +169,35 @@
     "width": 1200,
     "height": 1500
   },
+  "fb-locker.webp": {
+    "alt": "Les maillots suspendus dans le vestiaire",
+    "width": 1920,
+    "height": 1080
+  },
+  "fb-tunnel.webp": {
+    "alt": "Des joueurs de dos dans le tunnel, face à la lumière du terrain",
+    "width": 1200,
+    "height": 1500
+  },
   "fb-board.webp": {
     "alt": "Un tableau tactique et ses aimants numérotés",
     "width": 1600,
     "height": 1067
   },
   "fb-stadium.webp": {
-    "alt": "Un stade plein, la nuit, vu du ciel",
+    "alt": "Un stade plein, la nuit : les supporters forment une couronne géante",
     "width": 1920,
     "height": 1080
+  },
+  "fb-team.webp": {
+    "alt": "Des silhouettes en maillot noir, alignées comme pour la photo d'équipe",
+    "width": 1920,
+    "height": 1080
+  },
+  "fb-trophy-1.webp": {
+    "alt": "Une coupe argentée à deux anses",
+    "width": 1200,
+    "height": 1200
   },
   "fb-trophy-2.webp": {
     "alt": "Un trophée en forme de ballon argenté",
@@ -189,10 +209,35 @@
     "width": 1200,
     "height": 1200
   },
+  "es-setup.webp": {
+    "alt": "Un poste de jeu : écran, clavier, casque et manette",
+    "width": 1920,
+    "height": 1080
+  },
+  "es-keyboard.webp": {
+    "alt": "Les touches d'un clavier éclairées par dessous",
+    "width": 1600,
+    "height": 1067
+  },
+  "es-headset.webp": {
+    "alt": "Un casque de jeu sur son support",
+    "width": 1200,
+    "height": 1500
+  },
   "es-arena.webp": {
     "alt": "Deux équipes face à face sur la scène d'une arène e-sport",
     "width": 1920,
     "height": 1080
+  },
+  "es-duel.webp": {
+    "alt": "Deux manettes face à face",
+    "width": 1600,
+    "height": 1067
+  },
+  "es-pad.webp": {
+    "alt": "Gros plan sur les touches de la manette du club",
+    "width": 1200,
+    "height": 1500
   },
   "es-screen.webp": {
     "alt": "Un joueur de dos devant son écran",
@@ -203,6 +248,36 @@
     "alt": "Cinq silhouettes en maillot e-sport, casque sur les oreilles",
     "width": 1920,
     "height": 1080
+  },
+  "es-trophy-1.webp": {
+    "alt": "Un trophée doré en forme de manette",
+    "width": 1200,
+    "height": 1200
+  },
+  "es-trophy-2.webp": {
+    "alt": "Un trophée doré en forme de couronne",
+    "width": 1200,
+    "height": 1200
+  },
+  "es-trophy-3.webp": {
+    "alt": "Une plaque hexagonale à la couronne dorée",
+    "width": 1200,
+    "height": 1200
+  },
+  "cover-foot.webp": {
+    "alt": "Image du jeu Foot exemple : un ballon file vers un but lumineux",
+    "width": 1600,
+    "height": 1000
+  },
+  "cover-cards.webp": {
+    "alt": "Image du jeu Cartes exemple : cinq cartes et une couronne",
+    "width": 1600,
+    "height": 1000
+  },
+  "cover-arena.webp": {
+    "alt": "Image du jeu Arène exemple : une île flottante et son cristal",
+    "width": 1600,
+    "height": 1000
   },
   "sponsor-1.webp": {
     "alt": "Sponsor exemple 1",
@@ -233,5 +308,35 @@
     "alt": "Sponsor exemple 6",
     "width": 760,
     "height": 200
+  },
+  "clip-foot.mp4": {
+    "alt": "Extrait du jeu Foot exemple : une action et un but",
+    "width": 960,
+    "height": 540
+  },
+  "clip-cards.mp4": {
+    "alt": "Extrait du jeu Cartes exemple : une manche gagnée",
+    "width": 960,
+    "height": 540
+  },
+  "clip-arena.mp4": {
+    "alt": "Extrait du jeu Arène exemple : les derniers joueurs en lice",
+    "width": 960,
+    "height": 540
+  },
+  "poster-foot.webp": {
+    "alt": "Extrait du jeu Foot exemple : une action et un but",
+    "width": 1280,
+    "height": 720
+  },
+  "poster-cards.webp": {
+    "alt": "Extrait du jeu Cartes exemple : une manche gagnée",
+    "width": 1280,
+    "height": 720
+  },
+  "poster-arena.webp": {
+    "alt": "Extrait du jeu Arène exemple : les derniers joueurs en lice",
+    "width": 1280,
+    "height": 720
   }
 }

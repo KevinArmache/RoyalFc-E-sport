@@ -16,6 +16,9 @@ describe("une idée par écran", () => {
     expect(ideas.join(" ")).toBe(text);
     for (const idea of ideas) expect(idea).toMatch(/[.!?]$/);
   });
+  it("garde le guillemet fermant avec sa phrase", () => {
+    expect(splitIdeas("Il crie «\u00a0On y va\u00a0!\u00a0» La salle répond.", 20)).toEqual(["Il crie «\u00a0On y va\u00a0!\u00a0»", "La salle répond."]);
+  });
   it("accepte un texte vide ou sans point", () => {
     expect(splitIdeas("")).toEqual([]);
     expect(splitIdeas(undefined)).toEqual([]);

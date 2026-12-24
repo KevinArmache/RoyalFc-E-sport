@@ -1,12 +1,13 @@
 import { CmsImage } from "@/components/team/cms-image";
 import { ExampleBadge, exampleProps } from "@/components/team/example-badge";
+import { cn } from "@/lib/utils";
 
 const initials = (name) => name.split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
 
 // L'encadrement, en lignes compactes.
 export function StaffGrid({ staff, as: Heading = "h4", withBio = false }) {
   return (
-    <ul className="grid gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
+    <ul className={cn("grid gap-3 sm:gap-4", staff.length > 1 && "sm:grid-cols-2", staff.length > 2 && "xl:grid-cols-3")}>
       {staff.map((member) => (
         <li
           key={member.id}

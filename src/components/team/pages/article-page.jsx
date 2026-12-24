@@ -2,12 +2,11 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeftIcon } from "lucide-react";
-import { reveal } from "@/components/fx/reveal";
 import { JsonLd } from "@/components/json-ld";
 import { RichText } from "@/components/rich-text";
 import { CmsImage } from "@/components/team/cms-image";
 import { ExampleBadge, exampleProps } from "@/components/team/example-badge";
-import { NewsCard } from "@/components/team/news-card";
+import { NewsGrid } from "@/components/team/news-grid";
 import { PagePart } from "@/components/team/team-page";
 import { getTimeZone } from "@/lib/content";
 import { formatDate } from "@/lib/format";
@@ -97,13 +96,7 @@ async function Article({ team, params }) {
       {others.length > 0 && (
         <div className="mt-20 lg:mt-32">
           <PagePart id="more-news" title="À lire aussi">
-            <ul className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3">
-              {others.map((item) => (
-                <li key={item.id} {...reveal}>
-                  <NewsCard article={item} team={team} timeZone={timeZone} as="h3" />
-                </li>
-              ))}
-            </ul>
+            <NewsGrid articles={others} team={team} timeZone={timeZone} as="h3" />
           </PagePart>
         </div>
       )}

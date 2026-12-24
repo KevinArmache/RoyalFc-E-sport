@@ -117,9 +117,9 @@ function Shout({ word }) {
   );
 }
 
-// Mots séparés, pour les faire apparaître au rythme du défilement.
+// Mots séparés, pour les faire apparaître au rythme du défilement. Une espace insécable ne sépare rien.
 function Words({ text }) {
-  return text.split(/\s+/).flatMap((word, index) => [
+  return text.split(/[ \n\r\t]+/).flatMap((word, index) => [
     index > 0 && " ",
     <span key={index} data-word="" className="inline-block">
       {word}

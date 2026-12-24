@@ -34,7 +34,7 @@ export function ErrorState({ error, retry, homeHref = "/", homeLabel = "Retour �
           La page n&apos;a pas pu se charger. Vérifiez votre connexion puis réessayez.
         </p>
         {error?.digest && (
-          <p className="font-mono text-xs text-muted-foreground">Référence : {error.digest}</p>
+          <p className="font-mono text-xs text-muted-foreground">Référence&nbsp;: {error.digest}</p>
         )}
         <div className="mt-3 flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
           <Button onClick={tryAgain}>Réessayer</Button>

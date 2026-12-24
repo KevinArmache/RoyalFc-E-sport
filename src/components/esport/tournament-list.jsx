@@ -1,6 +1,7 @@
 import { ArrowUpRightIcon } from "lucide-react";
 import { reveal } from "@/components/fx/reveal";
 import { ExampleBadge, exampleProps } from "@/components/team/example-badge";
+import { LiveDot } from "@/components/team/live-dot";
 import { Badge } from "@/components/ui/badge";
 import { isWebUrl } from "@/cms/links";
 import { formatRange } from "@/lib/format";
@@ -46,7 +47,7 @@ export function TournamentList({ tournaments, timeZone, as: Heading = "h4" }) {
               <div className="flex flex-wrap items-center gap-2 lg:flex-col lg:items-end">
                 {status === "ONGOING" && (
                   <Badge className="group-hover:bg-primary-foreground group-hover:text-primary">
-                    <span aria-hidden="true" className="size-2 animate-pulse rounded-full bg-current" />
+                    <LiveDot />
                     En cours
                   </Badge>
                 )}

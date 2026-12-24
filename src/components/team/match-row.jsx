@@ -38,6 +38,7 @@ export function MatchRow({ match, team, timeZone, detailed = false }) {
           <span className="font-semibold text-foreground">Date à confirmer</span>
         )}
         {context && <span>{context}</span>}
+        <ExampleBadge show={match.isExample} />
       </div>
 
       <div className="flex min-w-0 flex-col gap-2">
@@ -71,7 +72,6 @@ export function MatchRow({ match, team, timeZone, detailed = false }) {
           </span>
         )}
         {STATES[status] && <Badge variant={status === "LIVE" ? "default" : "secondary"}>{STATES[status]}</Badge>}
-        <ExampleBadge show={match.isExample} />
       </div>
 
       {detailed && (venue || match.details.length > 0 || match.summary) && (
@@ -81,7 +81,7 @@ export function MatchRow({ match, team, timeZone, detailed = false }) {
             <dl className="flex flex-wrap gap-x-6 gap-y-1">
               {match.details.map(({ label, value }, index) => (
                 <div key={index} className="flex gap-1.5">
-                  <dt className="text-muted-foreground">{label} :</dt>
+                  <dt className="text-muted-foreground">{label}&nbsp;:</dt>
                   <dd className="font-semibold">{value}</dd>
                 </div>
               ))}

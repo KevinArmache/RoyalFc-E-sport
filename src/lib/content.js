@@ -10,6 +10,7 @@ import { DEFAULT_SETTINGS } from "@/cms/settings";
 import { cacheTagOf, MEDIA_TAG } from "@/cms/tables";
 import { db } from "@/lib/db";
 import { getSession, withAdmin } from "@/lib/dal";
+import { frenchSpaces } from "@/lib/typography";
 
 // Contenus affichés sur le site. Un visiteur reçoit la version publiée, gardée en cache jusqu'à la
 // prochaine publication. En aperçu, un administrateur reçoit les brouillons, lus à chaque visite
@@ -24,10 +25,13 @@ export const getPreviewSession = cache(async () => {
 });
 
 // Version publiée pour un visiteur, brouillon pour un administrateur en aperçu.
-export async function read(published, draft) {
+async function readRaw(published, draft) {
   const session = await getPreviewSession();
   return session ? withAdmin(session, draft) : published();
 }
+
+// Les textes saisis dans le dashboard sont gardés tels quels : la typographie s'ajoute à l'affichage.
+export const read = async (published, draft) => frenchSpaces(await readRaw(published, draft));
 
 // ---------------------------------------------------------------------------
 // Lecture : `client` est la base vue par un visiteur, ou une transaction d'administrateur.
@@ -137,7 +141,7 @@ export const getSeo = cache((page) => read(() => publishedSeo(page), (tx) => loa
 export const getSettings = cache(() => read(publishedSettings, (tx) => loadSettings(tx, "DRAFT")));
 
 export const getPalettesCss = cache(async () =>
-  palettesCss(await read(publishedPalettes, (tx) => loadPalettes(tx, "DRAFT"))),
+  palettesCss(await readRaw(publishedPalettes, (tx) => loadPalettes(tx, "DRAFT"))),
 );
 
 // Fuseau du club, pour les dates du dashboard.
