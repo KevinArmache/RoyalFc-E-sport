@@ -25,7 +25,7 @@ export async function TeamPage({ team, page, crowned = false, children }) {
         trail={[{ href, label: teamLabel }]}
         type={crowned ? "crowned" : "page"}
         scene={
-          <SceneToy team={team} className="wide:order-2">
+          <SceneToy team={team} className="row-start-1 wide:col-start-2">
             <HeroStill team={team} crowned={crowned} />
           </SceneToy>
         }

@@ -1,13 +1,14 @@
-import { cn } from "@/lib/utils";
+import { clsx } from "clsx";
 
 // Fond vivant : halo à la couleur de la section, et trame de points en version pleine.
 // Uniquement des transform et opacity pour rester fluide sur mobile. Le bas s'efface en douceur, sans
-// trait là où le bloc s'arrête. Le parent doit être `relative isolate`.
-export function AmbientBackground({ variant = "full", className }) {
+// trait là où le bloc s'arrête. Le parent doit être `relative isolate`. fixed : reste en place quand la page
+// défile.
+export function AmbientBackground({ variant = "full", fixed = false }) {
   return (
     <div
       aria-hidden="true"
-      className={cn("pointer-events-none absolute inset-0 -z-10 overflow-hidden mask-b-from-35%", className)}
+      className={clsx("pointer-events-none inset-0 -z-10 overflow-hidden mask-b-from-35%", fixed ? "fixed" : "absolute")}
     >
       {variant === "full" && <div className="fx-dots absolute inset-0" />}
       <div

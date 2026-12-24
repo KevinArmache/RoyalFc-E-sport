@@ -1,9 +1,9 @@
-import Image from "next/image";
+import { StaticImage } from "@/components/static-image";
 
 // Image de la médiathèque. Les dimensions enregistrées réservent sa place dans la page.
 export function CmsImage({ media, alt, ...props }) {
   return (
-    <Image
+    <StaticImage
       src={media.url}
       alt={alt ?? media.alt}
       width={media.width ?? 1200}

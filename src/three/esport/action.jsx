@@ -5,7 +5,7 @@ import {
 } from "three";
 import { frames, paints, poseOf, uTime } from "../frame";
 import { axisAngle, smooth } from "../math";
-import { useMatcaps } from "../models";
+import { useMatcap } from "../models";
 import { LINES, MATCAP } from "../shaders";
 import { useWordTexture } from "../word";
 import { noteAt, notePlace, TRACK } from "./beats";
@@ -204,7 +204,7 @@ const gem = new OctahedronGeometry(1, 0);
 const landing = new Vector3();
 
 export function Notes() {
-  const [gold] = useMatcaps("gold");
+  const gold = useMatcap("gold");
   const gems = useRef(null);
   const glows = useRef(null);
   const materials = useMemo(() => {

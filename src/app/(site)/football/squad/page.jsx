@@ -55,7 +55,7 @@ function RoleTile({ id, role, count }) {
   const longest = Math.max(...role.split(/\s+/).map((word) => word.length), 6);
   return (
     <h2 id={id} {...reveal} className="[container-type:inline-size] flex aspect-[3/4.1] flex-col justify-between rounded-lg bg-primary p-4 leading-none font-extrabold text-primary-foreground sm:p-6">
-      <span className="order-2 tracking-tighter first-letter:uppercase" style={{ fontSize: `clamp(1rem, ${Math.round(155 / longest)}cqi, 3.25rem)` }}>{role}</span>
+      <span className="order-2 text-xl leading-none tracking-tighter first-letter:uppercase" style={{ fontSize: `clamp(1rem, ${Math.round(155 / longest)}cqi, 3.25rem)` }}>{role}</span>
       <span className="text-6xl tracking-tighter tabular-nums sm:text-8xl">
         <span className="sr-only">, </span>
         {count}

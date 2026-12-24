@@ -2,16 +2,16 @@
 
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { PerformanceMonitor } from "@react-three/drei";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { setConsoleFunction } from "three";
 import { loadEffectsCode } from "@/components/fx/scroll-scene";
+import { Canvas } from "./canvas";
 import { Director, Painter } from "./director";
 import { frames, TEAMS } from "./frame";
 import { loadScene } from "./scenes";
 import { castOf, isShared, seam } from "./seam";
 import { locate, story, subscribeStory } from "./story";
 
-const GL = { alpha: true, antialias: true, stencil: false, powerPreference: "high-performance" };
 const LOWEST_DPR = 0.8;
 
 const SCENES = Object.fromEntries(Object.entries(loadScene).map(([team, load]) => [team, lazy(load)]));
@@ -24,15 +24,21 @@ setConsoleFunction((type, message, ...details) => {
 
 // Prépare toute une scène avant sa première image : les shaders se compilent en parallèle, puis les
 // textures partent une par une vers la carte graphique. Sans cela, le défilement accroche chaque fois
-// qu'un chapitre fait apparaître un nouvel objet.
+// qu'un chapitre fait apparaître un nouvel objet. Un shader refusé par l'appareil laisserait un objet
+// invisible : la 3D est alors abandonnée.
 function Warmup({ team, onWarm }) {
   const get = useThree((state) => state.get);
+  const [error, setError] = useState(null);
+  if (error) throw error;
 
   useEffect(() => {
     let cancelled = false;
     async function run() {
       const { gl, scene, camera } = get();
       await gl.compileAsync(scene, camera);
+      const context = gl.getContext();
+      const refused = gl.info.programs.some(({ program }) => !context.getProgramParameter(program, context.LINK_STATUS));
+      if (refused && !context.isContextLost()) throw new Error("Shader refusé par la carte graphique");
       const textures = new Set();
       scene.traverse(({ material }) => {
         for (const { value } of Object.values(material?.uniforms ?? {})) if (value?.isTexture) textures.add(value);
@@ -44,7 +50,7 @@ function Warmup({ team, onWarm }) {
       }
       onWarm(team);
     }
-    run();
+    run().catch((reason) => !cancelled && setError(reason));
     return () => {
       cancelled = true;
     };
@@ -88,7 +94,7 @@ function usePreload(ready, load) {
 // pendant le passage d'une équipe à l'autre. Il reste en place d'une page à l'autre et s'arrête dès
 // qu'aucun chapitre n'est visible. onWait : la page montre une équipe dont la scène n'est pas encore
 // prête, les images fixes doivent revenir.
-export default function Stage({ onReady, onWait, onLost }) {
+export default function Stage({ canvas, onReady, onWait, onLost }) {
   const [awake, setAwake] = useState(true);
   // Équipes que montre la page, séparées par une espace : une, ou les deux sur la page d'entrée.
   const [cast, setCast] = useState(castOf);
@@ -101,6 +107,15 @@ export default function Stage({ onReady, onWait, onLost }) {
   const ready = cast.split(" ").every((team) => warm.includes(team));
   const running = awake && ready;
 
+  // Quand ce canvas quitte la page, React Three Fiber coupe lui-même la carte graphique.
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
   const load = useCallback((wanted) => setTeams((list) => (wanted.every((team) => list.includes(team)) ? list : [...new Set([...list, ...wanted])])), []);
   const prepare = useCallback(() => {
     load(TEAMS);
@@ -108,10 +123,16 @@ export default function Stage({ onReady, onWait, onLost }) {
   }, [load]);
   usePreload(ready, prepare);
 
-  const handleWarm = useCallback((team) => {
-    seam.ready[team] = true;
-    setWarm((list) => [...list, team]);
-  }, []);
+  const handleWarm = useCallback((team) => setWarm((list) => [...list, team]), []);
+
+  // Liste lue hors de React, par la scène et par le passage d'une équipe à l'autre. Next peut cacher la
+  // page puis la rouvrir : la liste s'en va et revient avec elle.
+  useEffect(() => {
+    for (const team of warm) seam.ready[team] = true;
+    return () => {
+      seam.ready = { football: false, esport: false };
+    };
+  }, [warm]);
 
   useEffect(() => {
     const check = () => setAwake(isShared() || locate(story.chapters, window.scrollY, story.visible || window.innerHeight) !== null);
@@ -129,7 +150,6 @@ export default function Stage({ onReady, onWait, onLost }) {
     return () => {
       window.removeEventListener("scroll", check);
       unsubscribe();
-      seam.ready = { football: false, esport: false };
     };
   }, [load]);
 
@@ -145,17 +165,15 @@ export default function Stage({ onReady, onWait, onLost }) {
       style={{ visibility: running ? "visible" : "hidden" }}
     >
       <Canvas
+        canvas={canvas}
         flat
-        gl={GL}
         dpr={dpr}
         frameloop={running ? "always" : "never"}
-        resize={{ scroll: false }}
-        style={{ pointerEvents: "none" }}
         onCreated={({ gl }) => {
           gl.setClearColor(0x000000, 0);
           // Ces contrôles attendent la carte graphique : utiles seulement pour écrire les shaders.
           gl.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
-          gl.domElement.addEventListener("webglcontextlost", onLost, { once: true });
+          gl.domElement.addEventListener("webglcontextlost", () => onLost(mounted.current), { once: true });
         }}
       >
         <Director />

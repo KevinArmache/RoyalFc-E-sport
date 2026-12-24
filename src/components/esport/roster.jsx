@@ -71,7 +71,7 @@ function Panel({ player, game, as: Heading = "h4", detailed }) {
         <div className="flex animate-rise-in flex-col gap-3">
           <p className="text-xs font-bold tracking-[0.2em] text-primary-text uppercase">{game.name}</p>
           <Heading
-            className="leading-[0.86] font-extrabold tracking-tighter break-words"
+            className="text-5xl leading-[0.86] font-extrabold tracking-tighter break-words"
             style={{ fontSize: `clamp(2.75rem, ${Math.round(160 / longest)}cqi, 11rem)` }}
           >
             {title}

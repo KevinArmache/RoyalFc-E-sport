@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { clipItem } from "@/lib/clips";
 import { sortStreams, sortTournaments } from "@/lib/esport";
@@ -79,6 +80,10 @@ describe("la manette", () => {
     return Object.fromEntries(PARTS.map((name, i) => [name, { move: [...parts.move.slice(i * 4, i * 4 + 3)], turn: [...parts.turn.slice(i * 4, i * 4 + 4)] }]));
   };
 
+  it("ses pièces sont dans le même ordre que dans le modèle", () => {
+    const list = readFileSync("assets/3d/build_esport.py", "utf8").match(/^PARTS = \[([^\]]+)\]/m)[1];
+    expect([...list.matchAll(/"(\w+)"/g)].map(([, name]) => name)).toEqual(PARTS);
+  });
   it("montée, chaque pièce est à sa place", () => {
     for (const [name, { move, turn }] of Object.entries(place({}))) {
       expect(Math.hypot(...move), name).toBe(0);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { layOutAll } from "@/components/fx/first-paint";
 
 // Pilote les effets déclarés en attributs dans le HTML serveur : data-reveal (apparition au
 // défilement), data-spotlight (halo sous le pointeur) et data-magnetic (bouton attiré).
@@ -10,8 +11,8 @@ export function FxRuntime() {
     window.__fxReady = true;
     const root = document.documentElement;
     root.classList.add("fx");
-    // Sur une page qui raconte une histoire, c'est first-paint.js qui la retire.
-    if (!document.querySelector("[data-chapter]")) root.classList.remove("fx-first");
+    // Une page qui raconte une histoire s'en charge elle-même, une fois chargée (scroll-scene.jsx).
+    if (!document.querySelector("[data-chapter]")) layOutAll();
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;

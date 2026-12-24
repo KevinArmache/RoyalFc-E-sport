@@ -1,21 +1,17 @@
-"use client";
-
-import { videoPlayer } from "@/lib/video";
-import { cn } from "@/lib/utils";
+import { clsx } from "clsx";
 
 // Lecteur de YouTube, Twitch, Kick, TikTok ou Facebook. À n'afficher qu'après un appui : c'est à ce
-// moment que le service reçoit la visite. url : adresse que videoPlayer sait lire.
-export function VideoEmbed({ url, title, className, style }) {
-  const { src } = videoPlayer(url, window.location.hostname);
+// moment que le service reçoit la visite. src : adresse donnée par videoPlayer.
+export function VideoEmbed({ src, className, ...props }) {
   return (
     <iframe
-      src={src}
-      title={title}
+      // Twitch veut le domaine de la page, que seul le navigateur connaît.
+      src={src.replace("parent=localhost", `parent=${window.location.hostname}`)}
       allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
       allowFullScreen
       referrerPolicy="strict-origin-when-cross-origin"
-      className={cn("border-0 bg-black", className)}
-      style={style}
+      className={clsx("border-0 bg-black", className)}
+      {...props}
     />
   );
 }

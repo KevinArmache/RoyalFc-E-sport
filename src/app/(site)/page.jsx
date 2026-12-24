@@ -44,7 +44,6 @@ function TeamPanel({ team, theme, word, button, letters }) {
   const panel = (
     <Link
       href={href}
-      aria-label={`${button} : entrer dans la section ${name}`}
       draggable={false}
       data-section={team}
       data-theme={theme}
@@ -77,6 +76,7 @@ function TeamPanel({ team, theme, word, button, letters }) {
           <TeamLogo team={team} className="h-16 w-auto sm:h-20 lg:h-24" />
           <span className="inline-flex h-12 items-center gap-2 rounded-full bg-primary px-6 text-base font-bold tracking-tight text-primary-foreground outline-offset-4 outline-primary transition-shadow duration-300 group-hover:shadow-glow group-focus-visible:outline-2">
             {button}
+            <span className="sr-only"> : entrer dans la section {name}</span>
             <ArrowRightIcon aria-hidden="true" className="size-5 transition-transform duration-300 group-hover:translate-x-1" />
           </span>
         </span>

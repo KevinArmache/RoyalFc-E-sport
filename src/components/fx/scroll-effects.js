@@ -16,6 +16,12 @@ gsap.registerPlugin(ScrollTrigger);
 // La barre d'adresse des téléphones change la hauteur visible : rien à recalculer pour autant.
 ScrollTrigger.config({ ignoreMobileResize: true });
 
+// Durée de travail, en millisecondes, avant de rendre la main au navigateur.
+const SLICE = 12;
+
+const EFFECTS = { strip: pinStrip, step: readStep, lift, shout, stack, frame: openFrame, marquee };
+const ANIMATED = Object.keys(EFFECTS).map((name) => `[data-${name}]`).join();
+
 export function mountScrollEffects(root) {
   const media = gsap.matchMedia(root);
 
@@ -28,19 +34,32 @@ export function mountScrollEffects(root) {
       beside: "(min-aspect-ratio: 11/10)",
       mouse: "(min-width: 64rem) and (hover: hover) and (pointer: fine)",
     },
-    ({ conditions: { calm, beside, mouse } }) => {
+    (context) => {
+      const { calm } = context.conditions;
       if (calm) return undefined;
-      const all = (name) => [...root.querySelectorAll(`[${name}]`)];
-      const undo = [];
-      if (mouse) for (const strip of all("data-strip")) undo.push(pinStrip(strip));
-      for (const step of all("data-step")) readStep(step, beside);
-      for (const text of all("data-lift")) lift(text, beside);
-      for (const word of all("data-shout")) shout(word);
-      for (const list of all("data-stack")) stack(list);
-      for (const frame of all("data-frame")) openFrame(frame);
-      for (const band of all("data-marquee")) undo.push(marquee(band));
-      ScrollTrigger.refresh();
-      return () => undo.forEach((run) => run());
+      let stopped = false;
+
+      // Du haut vers le bas de la page, en rendant la main souvent : toutes ensemble, elles
+      // bloqueraient un petit téléphone une demi-seconde.
+      async function mountAll() {
+        let pause = performance.now() + SLICE;
+        for (const element of root.querySelectorAll(ANIMATED)) {
+          for (const name of Object.keys(EFFECTS)) {
+            if (!(name in element.dataset)) continue;
+            // Une fonction renvoyée par l'effet sera appelée quand GSAP remettra tout à plat.
+            context.add(() => EFFECTS[name](element, context.conditions));
+            if (performance.now() < pause) continue;
+            await new Promise((resolve) => setTimeout(resolve, 0));
+            if (stopped) return;
+            pause = performance.now() + SLICE;
+          }
+        }
+        ScrollTrigger.refresh();
+      }
+      mountAll();
+      return () => {
+        stopped = true;
+      };
     },
   );
 
@@ -62,10 +81,10 @@ export function mountScrollEffects(root) {
   };
 }
 
-// Titre : les mots se lèvent un à un. Idée : ils s'allument au rythme de la lecture. Puis le texte
-// s'efface en partant, pour laisser la scène libre. Opacité seulement : un lecteur d'écran lit
-// toujours tout.
-function readStep(step, beside) {
+// Titre : les mots se lèvent un à un. Idée : ils s'allument au rythme de la lecture, et se lisent déjà
+// avant. Puis le texte s'efface en partant, pour laisser la scène libre. Opacité seulement : un lecteur
+// d'écran lit toujours tout.
+function readStep(step, { beside }) {
   const text = step.querySelector("[data-step-text]");
   const words = step.querySelectorAll("[data-word]");
   const extras = [...text.children].filter((child) => !child.querySelector("[data-word]"));
@@ -76,7 +95,7 @@ function readStep(step, beside) {
     scrollTrigger: { trigger: step, start: title ? "top 62%" : "top 48%", end: title ? "top 4%" : "bottom 112%", scrub: 0.5 },
   });
   if (title) enter.from(words, { yPercent: 105, rotate: 7, opacity: 0, transformOrigin: "0% 100%", stagger: 0.35, duration: 1, ease: "power3.out" });
-  else enter.fromTo(words, { opacity: 0.13 }, { opacity: 1, stagger: 0.4, duration: 1 });
+  else enter.fromTo(words, { opacity: 0.48 }, { opacity: 1, stagger: 0.4, duration: 1 });
   if (extras.length > 0) enter.from(extras, { y: 26, opacity: 0, duration: 1, stagger: 0.2 }, title ? 0 : ">-0.4");
 
   gsap.fromTo(
@@ -92,7 +111,7 @@ function readStep(step, beside) {
   );
 }
 
-function lift(text, beside) {
+function lift(text, { beside }) {
   gsap.fromTo(
     text,
     { opacity: 1, y: 0 },
@@ -115,8 +134,10 @@ function shout(word) {
   );
 }
 
-// Sa hauteur vient du CSS (variante pinned) : la page ne bouge pas quand l'animation démarre.
-function pinStrip(strip) {
+// Réservée à la souris : au doigt, la bande se pousse de côté. Sa hauteur vient du CSS (variante
+// pinned), la page ne bouge donc pas quand l'animation démarre.
+function pinStrip(strip, { mouse }) {
+  if (!mouse) return undefined;
   const view = strip.querySelector("[data-strip-view]");
   const track = strip.querySelector("[data-strip-track]");
   const distance = () => Math.max(0, track.scrollWidth - view.clientWidth);

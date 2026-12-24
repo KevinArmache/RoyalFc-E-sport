@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import { CanvasTexture, NoColorSpace, ShaderMaterial, Vector3, Vector4 } from "three";
 import { FOOTBALL_MARK } from "@/components/site/marks";
 import { frames, paints, poseOf, uTime } from "../frame";
-import { useMatcaps, useModel } from "../models";
+import { useMatcap, useModel } from "../models";
 import { CUT_FRAGMENT, CUT_VERTEX, MATCAP } from "../shaders";
 
 const PANELS = 32;
@@ -172,7 +172,8 @@ function crownPrint() {
 
 export function Ball() {
   const geometry = useModel("ball");
-  const [white, black] = useMatcaps("white", "black");
+  const white = useMatcap("white");
+  const black = useMatcap("black");
   const root = useRef(null);
   const body = useRef(null);
 

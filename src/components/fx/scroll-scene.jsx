@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { layOutRest } from "@/components/fx/first-paint";
+import { layOutAll, layOutRest } from "@/components/fx/first-paint";
 
 // Une page peut les charger d'avance pour la suivante.
 export const loadEffectsCode = () => import("@/components/fx/scroll-effects");
@@ -22,6 +22,7 @@ export function loadScrollEffects(root) {
   return () => {
     cancelled = true;
     window.removeEventListener("load", start);
+    layOutAll();
     stop?.();
   };
 }

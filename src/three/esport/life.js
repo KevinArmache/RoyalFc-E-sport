@@ -15,7 +15,7 @@ const createPad = () => ({ position: new Vector3(), q: [0, 0, 0, 1], size: 1, li
 export const live = {
   own: createPad(),
   rival: createPad(),
-  // Vague de lumière partie du bouton Start, de 0 à 1.
+  // Vague de lumière partie de la couronne, le bouton du milieu, de 0 à 1.
   surge: 1,
   lanes: [0, 0, 0, 0],
   beat: 0,

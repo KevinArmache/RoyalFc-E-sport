@@ -10,12 +10,13 @@ import { axisAngle, bump, easeIn, easeOut, lerp, multiply, ramp, smooth } from "
 import { PAD_RADIUS, SPOTS } from "./pad";
 
 // Place de la couronne une fois posée, depuis le milieu de la manette.
-export const CROWN_SEAT = 0.74;
+export const CROWN_SEAT = 0.845;
 
 const REST = {
   // Caméra : point visé, distance, angles, ouverture (degrés) et place du point visé à l'écran.
   tx: 0, ty: 0, tz: 0, dist: 8, yaw: 0, pitch: 0.05, roll: 0, fov: 28, px: 0.5, py: 0.5,
-  // Manette : position, taille, rotation, pièces écartées (1) ou montées (0), lumière, bouton Start.
+  // Manette : position, taille, rotation, pièces écartées (1) ou montées (0), lumière. start : la
+  // couronne, bouton du milieu.
   bx: 0, by: 0, bz: 0, size: 1, q: [0, 0, 0, 1], explode: 0, light: 1, start: 0,
   // Vie propre : flottement, attention au pointeur, touches qui s'allument seules.
   float: 0, follow: 0, idle: 0,
@@ -36,14 +37,15 @@ const FACE = multiply(axisAngle(0, 0, 1, 0.12), multiply(axisAngle(0, 1, 0, -0.5
 
 // --- Ouverture : la manette tient dans le cadre prévu par la page --------------------------------
 
-function hero(_, view) {
+// shift : tournée, elle penche d'un côté. Ce décalage la remet au milieu de son cadre.
+function hero(_, view, shift = 0.135) {
   const fov = 26;
   const anchor = anchorOf(view);
   return {
     fov,
-    dist: distanceFor(view, fov, anchor.r * pick(view, 1.09, 0.99), PAD_RADIUS),
-    // De trois quarts, elle penche d'un côté : ce décalage la remet au milieu de son cadre.
-    px: (anchor.x - 0.06 * anchor.r) / view.width,
+    // Même taille dans le cadre sur tous les écrans, comme l'image fixe que la 3D remplace.
+    dist: distanceFor(view, fov, anchor.r * 1.07, PAD_RADIUS),
+    px: (anchor.x - shift * anchor.r) / view.width,
     py: (anchor.y + 0.1 * anchor.r) / view.visible,
     q: FACE,
     float: 1,
@@ -55,16 +57,16 @@ function hero(_, view) {
 }
 
 // Haut des sous-pages : la même manette, avec la couronne sur la tête au palmarès.
-const page = hero;
+const page = (phase, view) => hero(phase, view);
 
 const UPRIGHT = multiply(axisAngle(0, 1, 0, -0.3), axisAngle(1, 0, 0, 0.1));
 
 function crowned(phase, view) {
-  const pose = hero(phase, view);
+  const pose = hero(phase, view, 0.06);
   return {
     ...pose,
     // Le cadre contient aussi la couronne : l'ensemble est plus haut que la manette seule.
-    dist: pose.dist * 1.1,
+    dist: pose.dist * 1.13,
     ty: 0.4,
     pitch: 0.12,
     q: UPRIGHT,
@@ -213,7 +215,7 @@ function honours({ enter, u, v }, view) {
   };
 }
 
-// --- Rejoindre : la caméra plonge dans le bouton Start -------------------------------------------
+// --- Rejoindre : la caméra plonge dans la couronne -----------------------------------------------
 
 const PORTAL = 0.52;
 
@@ -225,7 +227,7 @@ function join({ enter, u, v }, view) {
   return {
     fov,
     dist: Math.exp(lerp(Math.log(far), Math.log(0.4), dive)),
-    // La face est d'abord un peu tournée, puis bien droite : on tombe pile dans le bouton.
+    // La face est d'abord un peu tournée, puis bien droite : on tombe pile sur la couronne.
     q: multiply(axisAngle(0, 1, 0, 0.5 * (1 - smooth(u * 0.8 + v)) + 0.25 * (1 - enter)), axisAngle(1, 0, 0, 0.12 * (1 - dive))),
     tx: sx * dive,
     ty: sy * dive,

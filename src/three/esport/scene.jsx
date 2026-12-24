@@ -10,7 +10,7 @@ import { mixPose, poseAt } from "./poses";
 
 worlds.esport = { poseAt, mixPose, ...createLife() };
 
-preloadModels(["pad", "crown-esport"], ["graphite", "white", "black"], ["gold"]);
+preloadModels(["pad", "crown-esport"], ["graphite", "white", "black", "gold"]);
 
 // La manette, son adversaire et tout ce qui les entoure.
 export default function EsportScene() {

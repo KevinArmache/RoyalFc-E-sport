@@ -38,7 +38,7 @@ export function NewsCard({ article, team, timeZone, large = false, as: Heading =
         </div>
         <Heading className={cn("font-extrabold tracking-tight text-balance", large ? "text-2xl sm:text-4xl" : "text-xl @2xl:text-3xl", "leading-tight")}>
           {/* Toute la carte est cliquable, le lien garde le titre pour nom. */}
-          <Link href={`/${team}/news/${slug}`} className="after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-primary">
+          <Link href={`/${team}/news/${slug}`} className="after:absolute after:inset-0 after:rounded-lg focus-visible:outline-hidden focus-visible:after:outline-3 focus-visible:after:-outline-offset-3 focus-visible:after:outline-primary">
             {title}
           </Link>
         </Heading>

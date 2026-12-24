@@ -5,7 +5,7 @@ import { useEffect } from "react";
 // Défilement à la molette adouci (Lenis), à la souris seulement. Au doigt, celui du téléphone reste
 // le plus fluide. Les ancres de la page glissent dans les deux cas.
 // Une fenêtre ouverte (galerie, fiche d'un joueur) garde le défilement pour elle.
-const free = () => !document.querySelector("dialog[open], [popover]:popover-open");
+const free = () => !document.querySelector("dialog[open]");
 
 export function SmoothScroll() {
   useEffect(() => {

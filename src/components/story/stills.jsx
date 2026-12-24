@@ -1,4 +1,16 @@
-import Image from "next/image";
+import ball from "@/assets/stills/ball.webp";
+import ballCrowned from "@/assets/stills/crowned.webp";
+import burst from "@/assets/stills/burst.webp";
+import duelDark from "@/assets/stills/duel-dark.webp";
+import duelLight from "@/assets/stills/duel-light.webp";
+import laneDark from "@/assets/stills/lane-dark.webp";
+import laneLight from "@/assets/stills/lane-light.webp";
+import pad from "@/assets/stills/pad.webp";
+import padCrowned from "@/assets/stills/pad-crowned.webp";
+import padParts from "@/assets/stills/pad-parts.webp";
+import trackDark from "@/assets/stills/track-dark.webp";
+import trackLight from "@/assets/stills/track-light.webp";
+import { StaticImage } from "@/components/static-image";
 import { cn } from "@/lib/utils";
 import { CLUB, PASSES, PITCH, RIVALS } from "@/three/football/poses";
 
@@ -8,20 +20,19 @@ import { CLUB, PASSES, PITCH, RIVALS } from "@/three/football/poses";
 // téléchargées.
 
 const HEROES = {
-  football: ["ball", "crowned"],
-  esport: ["pad", "pad-crowned"],
+  football: [ball, ballCrowned],
+  esport: [pad, padCrowned],
 };
 
 // Même cadrage que les poses hero et crowned : la 3D prend le relais sans saut. preload : visible dès
 // l'arrivée sur la page.
 export function HeroStill({ team, crowned = false, preload = true, className }) {
   return (
-    <Image
-      src={`/stills/${HEROES[team][crowned ? 1 : 0]}.webp`}
+    <StaticImage
+      src={HEROES[team][crowned ? 1 : 0]}
       alt=""
-      width={1200}
-      height={1200}
       preload={preload}
+      fetchPriority={preload ? "high" : undefined}
       draggable={false}
       sizes="(min-aspect-ratio: 11/10) min(44rem, 45vw), 80vw"
       className={cn("size-full transition-opacity duration-300 stage:opacity-0 motion-safe:no-stage:animate-float", className)}
@@ -29,12 +40,10 @@ export function HeroStill({ team, crowned = false, preload = true, className }) 
   );
 }
 
-const Still = ({ name, width = 1200, height, className }) => (
-  <Image
-    src={`/stills/${name}.webp`}
+const Still = ({ src, className }) => (
+  <StaticImage
+    src={src}
     alt=""
-    width={width}
-    height={height}
     sizes="(min-aspect-ratio: 11/10) 50vw, 100vw"
     className={cn("max-h-full w-auto object-contain", className)}
   />
@@ -44,10 +53,10 @@ const Still = ({ name, width = 1200, height, className }) => (
 const FADED = "mask-[radial-gradient(closest-side,#000_62%,transparent)]";
 
 // Une version par thème : le décor y prend les couleurs de la page.
-const Themed = ({ name, height, className }) => (
+const Themed = ({ light, dark, className }) => (
   <>
-    <Still name={`${name}-light`} height={height} className={cn(className, "dark:hidden")} />
-    <Still name={`${name}-dark`} height={height} className={cn(className, "hidden dark:block")} />
+    <Still src={light} className={cn(className, "dark:hidden")} />
+    <Still src={dark} className={cn(className, "hidden dark:block")} />
   </>
 );
 
@@ -55,31 +64,31 @@ const Halo = () => <div className="absolute inset-[8%] rounded-full bg-radial fr
 
 const STILLS = {
   football: {
-    origins: <Still name="burst" height={1063} className={FADED} />,
-    training: <Themed name="lane" height={792} className={FADED} />,
+    origins: <Still src={burst} className={FADED} />,
+    training: <Themed light={laneLight} dark={laneDark} className={FADED} />,
     competition: <PitchDrawing className="h-full max-w-full [transform:perspective(70rem)_rotateX(34deg)_rotateZ(-13deg)]" />,
-    honours: <Still name="crowned" height={1200} />,
+    honours: <Still src={ballCrowned} />,
     join: (
       <>
         <div className="absolute inset-x-[14%] bottom-[2%] h-[16%] rounded-[50%] bg-radial from-foreground/45 to-transparent to-70%" />
-        <Still name="ball" height={1200} className="relative h-[92%]" />
+        <Still src={ball} className="relative h-[92%]" />
       </>
     ),
   },
   esport: {
-    origins: <Still name="pad-parts" height={1064} />,
-    training: <Themed name="track" height={1100} />,
-    competition: <Themed name="duel" height={900} />,
+    origins: <Still src={padParts} />,
+    training: <Themed light={trackLight} dark={trackDark} />,
+    competition: <Themed light={duelLight} dark={duelDark} />,
     honours: (
       <>
         <Halo />
-        <Still name="pad-crowned" height={1200} className="relative" />
+        <Still src={padCrowned} className="relative" />
       </>
     ),
     join: (
       <>
         <Halo />
-        <Still name="pad" height={1200} className="relative" />
+        <Still src={pad} className="relative" />
       </>
     ),
   },

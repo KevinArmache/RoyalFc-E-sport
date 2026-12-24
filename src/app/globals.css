@@ -162,8 +162,38 @@
   --primary: var(--invert-foreground);
   --primary-foreground: var(--invert-background);
   --primary-text: var(--invert-foreground);
-  --muted-foreground: color-mix(in srgb, var(--invert-foreground) 66%, var(--invert-background));
+  --muted-foreground: color-mix(in srgb, var(--invert-foreground) 74%, var(--invert-background));
   --border: color-mix(in srgb, var(--invert-background) 80%, var(--invert-foreground));
+}
+
+/* Safari d'avant 16.2 ne sait pas mélanger les couleurs : les plus proches, sans mélange. */
+@supports not (color: color-mix(in srgb, red, blue)) {
+  :root,
+  [data-section] {
+    --shadow-glow: 0 0 24px -8px var(--primary);
+  }
+
+  .fx-invert {
+    --surface: var(--invert-background);
+    --surface-strong: var(--invert-background);
+    --muted-foreground: var(--invert-foreground);
+    --border: rgb(128 128 128 / 0.45);
+  }
+
+  .fx-header-scroll {
+    background-color: var(--background) !important;
+  }
+
+  .fx-wordmark {
+    -webkit-text-stroke-color: var(--border) !important;
+  }
+}
+
+/* Safari d'avant 16 : pas de overflow: clip. Aucun de ces blocs ne contient d'élément collant. */
+@supports not (overflow: clip) {
+  .overflow-clip {
+    overflow: hidden;
+  }
 }
 
 @theme inline {
@@ -248,7 +278,7 @@ body {
 
 /* Fenêtre ouverte (galerie, fiche d'un joueur...) : la page derrière ne défile plus, et ne se
    décale pas. */
-:root:has(dialog[open], [popover]:popover-open) {
+:root:has(dialog[open]) {
   overflow: hidden;
   scrollbar-gutter: stable;
 }
@@ -536,13 +566,28 @@ body {
     opacity: 0.07;
   }
 
-  /* Apparition au défilement : pilotée par FxRuntime, activée seulement si le JS tourne. */
   /* Premier affichage : le navigateur ne met pas en page les blocs situés sous l'écran. Ils le sont
      juste après, un par un, et la classe s'en va (first-paint.js). */
-  .fx-first :is([data-sheet], [data-chapter] ~ section) {
+  .fx-first :is([data-sheet] > *, [data-chapter] ~ section) {
     content-visibility: auto;
-    contain-intrinsic-size: auto 2500px;
+    contain-intrinsic-size: auto 1500px;
   }
+
+  /* Ceux qui dépassent déjà en bas de l'écran attendent une seconde au plus : calculés d'abord, ils
+     retarderaient le titre et l'image. Cachés aussi par visibility : sinon, Chrome croit ensuite qu'ils
+     ont tous changé de place et compte un décalage de la page entière. */
+  .fx-wait :is([data-sheet] > *, [data-chapter] ~ section) {
+    animation: fx-wait 1s step-end;
+  }
+
+  @keyframes fx-wait {
+    from {
+      content-visibility: hidden;
+      visibility: hidden;
+    }
+  }
+
+  /* Apparition au défilement : pilotée par FxRuntime, activée seulement si le JS tourne. */
 
   .fx [data-reveal] {
     opacity: 0;
@@ -839,6 +884,25 @@ body {
 ::view-transition-new(photo) {
   height: 100%;
   object-fit: cover;
+}
+
+/* Contraste élevé choisi dans le système : ses couleurs remplacent celles du site. Les boutons pleins
+   gardent un contour et les icônes suivent le texte. Les titres géants se passent du fond que le
+   navigateur ajoute derrière chaque ligne : il couperait celle du dessus. */
+@media (forced-colors: active) {
+  [data-slot="button"] {
+    border: 1px solid ButtonBorder;
+  }
+
+  svg {
+    forced-color-adjust: auto;
+  }
+
+  :is(h1, h2),
+  :is(h1, h2) * {
+    forced-color-adjust: none;
+    color: CanvasText !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

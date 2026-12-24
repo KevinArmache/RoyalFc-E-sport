@@ -1,6 +1,6 @@
 # Modèles 3D
 
-Le site ne charge que `public/models` et `public/stills`. Ce dossier contient de quoi les refaire.
+Le site ne charge que `src/assets/models` et `src/assets/stills`. Ce dossier contient de quoi les refaire.
 
 | Fichier | Rôle |
 |---|---|
@@ -27,8 +27,8 @@ blender --background --factory-startup --python assets/3d/render_matcaps.py -- <
 
 cd assets/3d/tools
 npm install
-node pack.mjs <temp>/models ../../../public/models
-node matcaps.mjs <temp>/matcaps ../../../public/models
+node pack.mjs <temp>/models ../../../src/assets/models
+node matcaps.mjs <temp>/matcaps ../../../src/assets/models
 ```
 
 Copie ensuite `football.blend` et `esport.blend` de `<temp>/models` dans ce dossier.
@@ -40,11 +40,15 @@ Copie ensuite `football.blend` et `esport.blend` de `<temp>/models` dans ce doss
 - Les coordonnées UV sont lues par les shaders : numéro du panneau et distance à son centre pour le
   ballon, souplesse de chaque nœud pour le filet, numéro de la pièce et lumière reçue pour la manette.
 - L'ordre des pièces de la manette est le même dans `build_esport.py` et dans `src/three/esport/pad.js`.
+  Les places des touches, les bords des coques et la bande de lumière y sont repris aussi, comme dans
+  `src/three/esport/pads.jsx`.
+- La manette reprend la forme des manettes de salon actuelles, jamais une marque : son bouton du milieu
+  est la couronne du club.
 - 150 Ko au maximum par fichier.
 
 ## Images fixes
 
-`public/stills` remplace la 3D pendant son chargement, sans WebGL et quand le visiteur demande moins
+`src/assets/stills` remplace la 3D pendant son chargement, sans WebGL et quand le visiteur demande moins
 d'animations. Ce sont des captures de la vraie scène sur fond transparent, en densité 2, converties
 en WebP. `ball.webp`, `crowned.webp`, `pad.webp` et `pad-crowned.webp` ont exactement le cadre de
 l'élément `data-scene-anchor` : la 3D prend leur place sans décalage. Si un objet change de forme ou de

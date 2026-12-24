@@ -54,11 +54,11 @@ export async function SiteHeader({ team }) {
                 data-section={id}
                 data-theme={id === "esport" ? "dark" : "light"}
                 data-magnetic=""
-                className="group inline-flex h-11 items-center gap-1.5 rounded-full border border-border bg-background pr-3 pl-2 text-sm font-semibold whitespace-nowrap text-foreground hover:shadow-glow active:scale-95 sm:gap-2 sm:pr-4 sm:pl-3"
+                className="group inline-flex h-11 items-center gap-1.5 rounded-full border border-border bg-background pr-3 pl-2 text-sm font-semibold whitespace-nowrap text-foreground hover:shadow-glow active:scale-95 max-[22.5rem]:pl-3 sm:gap-2 sm:pr-4 sm:pl-3"
               >
                 <Mark
                   name={id}
-                  className="size-6 text-primary-text transition-transform duration-500 ease-spring group-hover:rotate-12"
+                  className="size-6 text-primary-text transition-transform duration-500 ease-spring group-hover:rotate-12 max-[22.5rem]:hidden"
                 />
                 {label}
               </Link>
@@ -90,11 +90,10 @@ export async function SiteHeader({ team }) {
   );
 }
 
-function TeamBrand({ team: { id, href, name, label } }) {
+function TeamBrand({ team: { id, href, label } }) {
   return (
     <Link
       href={href}
-      aria-label={`${name}, accueil de la section`}
       className="group flex min-h-11 items-center gap-2.5 text-lg font-extrabold tracking-tight"
     >
       <Mark
@@ -102,8 +101,9 @@ function TeamBrand({ team: { id, href, name, label } }) {
         className="size-9 text-primary-text transition-transform duration-500 ease-spring group-hover:scale-110 group-hover:-rotate-6"
       />
       <span>
-        Royal FC
+        Royal FC{" "}
         <span className="block text-xs leading-none font-semibold tracking-normal text-muted-foreground">{label}</span>
+        <span className="sr-only">, accueil de la section</span>
       </span>
     </Link>
   );

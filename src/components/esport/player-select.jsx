@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
-import { cn } from "@/lib/utils";
+import { clsx } from "clsx";
 
 // Écran de choix du joueur, comme dans un jeu : le joueur choisi en grand, les vignettes dessous. À la
 // souris, passer sur une vignette suffit ; au clavier, les flèches.
@@ -77,9 +77,9 @@ export function PlayerSelect({ label, groups, panels }) {
                     onPointerEnter={({ pointerType }) => {
                       if (pointerType === "mouse") setChosen(player.id);
                     }}
-                    className={cn(
-                      "group/tile relative size-20 shrink-0 bg-border p-0.5 transition duration-300 ease-expo [clip-path:polygon(0_0,calc(100%-1rem)_0,100%_1rem,100%_100%,1rem_100%,0_calc(100%-1rem))] focus-visible:bg-foreground sm:size-28 lg:size-32",
-                      active ? "-translate-y-2 bg-primary" : "hover:bg-muted-foreground",
+                    className={clsx(
+                      "group/tile relative size-20 shrink-0 p-0.5 transition duration-300 ease-expo [clip-path:polygon(0_0,calc(100%-1rem)_0,100%_1rem,100%_100%,1rem_100%,0_calc(100%-1rem))] focus-visible:bg-foreground sm:size-28 lg:size-32",
+                      active ? "-translate-y-2 bg-primary" : "bg-border hover:bg-muted-foreground",
                     )}
                   >
                     <span className="relative block size-full overflow-hidden bg-surface-strong [clip-path:inherit]">{player.tile}</span>

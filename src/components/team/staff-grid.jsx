@@ -7,7 +7,7 @@ const initials = (name) => name.split(/\s+/).slice(0, 2).map((word) => word[0]).
 // L'encadrement, en lignes compactes.
 export function StaffGrid({ staff, as: Heading = "h4", withBio = false }) {
   return (
-    <ul className={cn("grid gap-3 sm:gap-4", staff.length > 1 && "sm:grid-cols-2", staff.length > 2 && "xl:grid-cols-3")}>
+    <ul className={cn("grid grid-cols-1 gap-3 sm:gap-4", staff.length > 1 && "sm:grid-cols-2", staff.length > 2 && "xl:grid-cols-3")}>
       {staff.map((member) => (
         <li
           key={member.id}
@@ -28,7 +28,7 @@ export function StaffGrid({ staff, as: Heading = "h4", withBio = false }) {
               {initials(member.name)}
             </span>
           )}
-          <div className="min-w-0 flex-1 self-center">
+          <div className="min-w-0 flex-1 self-center wrap-break-word">
             <Heading className="text-lg leading-tight font-bold tracking-tight">{member.name}</Heading>
             <p className="mt-0.5 text-sm text-muted-foreground">{member.role}</p>
             {withBio && member.bio && <p className="mt-2 text-sm text-pretty whitespace-pre-line">{member.bio}</p>}

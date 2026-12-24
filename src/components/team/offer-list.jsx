@@ -16,7 +16,7 @@ export function OfferList({ offers, team, timeZone, as: Heading = "h4", detailed
             <div className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-2 py-7 transition-[padding,color] duration-500 ease-expo group-hover:px-4 group-hover:text-primary-foreground group-has-focus-visible:px-4 group-has-focus-visible:text-primary-foreground sm:py-9 sm:group-hover:px-8 sm:group-has-focus-visible:px-8">
               <div className="flex min-w-0 flex-col gap-2">
                 <Heading className="text-[clamp(1.75rem,5.5vw,4rem)] leading-none font-extrabold tracking-tighter text-balance">
-                  <Link href={`/${team}/join?offer=${encodeURIComponent(id)}#apply`} className="after:absolute after:inset-0 focus-visible:outline-none">
+                  <Link href={`/${team}/join?offer=${encodeURIComponent(id)}#apply`} className="after:absolute after:inset-0 focus-visible:outline-hidden">
                     {title}
                   </Link>
                 </Heading>

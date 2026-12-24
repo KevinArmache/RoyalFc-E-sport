@@ -10,7 +10,7 @@ import { mixPose, poseAt } from "./poses";
 
 worlds.football = { poseAt, mixPose, ...createLife() };
 
-preloadModels(["ball", "crown", "goal", "net", "cone"], ["white", "black"], ["chrome"]);
+preloadModels(["ball", "crown", "goal", "net", "cone"], ["white", "black", "chrome"]);
 
 // Le ballon, son terrain et ses accessoires.
 export default function FootballScene() {

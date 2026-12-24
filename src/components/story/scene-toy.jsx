@@ -1,8 +1,8 @@
 "use client";
 
 import { useRef } from "react";
+import { clsx } from "clsx";
 import { pokeScene } from "@/three/story";
-import { cn } from "@/lib/utils";
 
 // Mouvement de l'image fixe quand on appuie, si la scène 3D n'est pas là pour le faire : le ballon
 // rebondit, la manette vibre.
@@ -23,19 +23,19 @@ const TOYS = {
 
 // Place du ballon ou de la manette en haut de la page. La scène 3D s'aligne sur ce cadre, et l'image
 // fixe (children) y reste tant que la 3D n'est pas là. On appuie dessus, ou on la fait tourner en
-// glissant.
+// glissant. Devant la scène (z-10), derrière le texte (z-20).
 export function SceneToy({ team, className, children }) {
   const drag = useRef(null);
   const { label, shape, keyframes, timing } = TOYS[team];
 
   return (
-    <div className={cn("grid h-full min-h-0 place-items-center [container-type:size]", className)}>
+    <div className={clsx("grid h-full min-h-0 place-items-center [container-type:size]", className)}>
       <button
         type="button"
         data-scene-anchor=""
         aria-label={label}
-        className={cn(
-          "relative z-20 aspect-square w-[min(100cqw,100cqh)] max-w-[44rem] cursor-grab touch-pan-y select-none active:cursor-grabbing",
+        className={clsx(
+          "relative z-15 aspect-square w-[min(100%,42svh)] max-w-[44rem] supports-[width:1cqw]:w-[min(100cqw,100cqh)] cursor-grab touch-pan-y select-none active:cursor-grabbing",
           shape,
         )}
         onClick={({ currentTarget }) => {

@@ -1,22 +1,15 @@
 import { Chapter, isInverted } from "@/components/story/chapter";
 import { FreeBlock } from "@/components/story/free-block";
 import { Sheet, StoryPicture } from "@/components/story/sheet";
-import { competitionBlocks } from "@/components/story/sheets/competition";
-import { honoursBlocks } from "@/components/story/sheets/honours";
-import { joinBlocks } from "@/components/story/sheets/join";
-import { trainingBlocks } from "@/components/story/sheets/training";
 import { StoryHero } from "@/components/story/story-hero";
 import { StoryRuntime } from "@/components/story/story-runtime";
 import { SECTION_TYPES } from "@/cms/pages";
 import { getSections } from "@/lib/content";
 
-// Contenu qui suit chaque chapitre. Chaque fonction renvoie une liste de blocs, vide tant que rien
-// n'est publié : la page ne montre alors que l'histoire.
-const BLOCKS = { training: trainingBlocks, competition: competitionBlocks, honours: honoursBlocks, join: joinBlocks };
-
 // La page d'une équipe, racontée en chapitres : la scène 3D suit le défilement, les textes et leur
-// ordre viennent du dashboard.
-export async function Story({ team }) {
+// ordre viennent du dashboard. sheets : ce qui suit chaque type de chapitre. Chaque fonction renvoie une
+// liste de blocs, vides tant que rien n'est publié : la page ne montre alors que l'histoire.
+export async function Story({ team, sheets }) {
   const sections = await getSections(team);
   // Sans ouverture affichée, la première section porte le titre de la page.
   const hasHero = sections.some(({ type }) => type === "hero");
@@ -33,7 +26,7 @@ export async function Story({ team }) {
         if (section.type === "text") return <FreeBlock key={section.id} section={section} heading={heading} />;
         return (
           <Chapter key={section.id} team={team} section={section} heading={heading}>
-            <ChapterSheet team={team} type={section.type} image={section.image} />
+            <ChapterSheet team={team} type={section.type} image={section.image} sheet={sheets[section.type]} />
           </Chapter>
         );
       })}
@@ -41,8 +34,8 @@ export async function Story({ team }) {
   );
 }
 
-async function ChapterSheet({ team, type, image }) {
-  const blocks = (await BLOCKS[type]?.(team)) ?? [];
+async function ChapterSheet({ team, type, image, sheet }) {
+  const blocks = ((await sheet?.()) ?? []).filter(Boolean);
   if (!image && blocks.length === 0) return null;
   // Après le but ou le coup final, l'encre ou l'ambre a envahi l'écran : la feuille des matchs garde
   // ce fond.

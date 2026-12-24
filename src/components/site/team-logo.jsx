@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { StaticImage } from "@/components/static-image";
 import { getSettings } from "@/lib/content";
 import { TEAMS } from "@/lib/teams";
 import { cn } from "@/lib/utils";
@@ -14,7 +14,8 @@ function pickLogo(media, original) {
   };
 }
 
-// Logo complet, dans la version qui convient au thème. Pas de préchargement : la version
+// Logo complet, dans la version qui convient au thème. Contraste élevé du système : chaque version garde
+// le fond pour lequel elle est dessinée. Pas de préchargement : la version
 // masquée serait téléchargée pour rien. Décoratif par défaut, le nom est écrit à côté.
 export async function TeamLogo({ team, alt = "", className }) {
   const settings = await getSettings();
@@ -28,8 +29,8 @@ export async function TeamLogo({ team, alt = "", className }) {
 
   return (
     <>
-      <Image {...light} alt={alt} fetchPriority="high" className={cn(className, "dark:hidden")} />
-      <Image {...dark} alt={alt} fetchPriority="high" className={cn(className, "hidden dark:block")} />
+      <StaticImage {...light} alt={alt} fetchPriority="high" className={cn(className, "forced-colors:bg-white forced-colors:forced-color-adjust-none dark:hidden")} />
+      <StaticImage {...dark} alt={alt} fetchPriority="high" className={cn(className, "hidden forced-colors:bg-black forced-colors:forced-color-adjust-none dark:block")} />
     </>
   );
 }

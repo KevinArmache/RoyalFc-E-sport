@@ -23,7 +23,7 @@ export const metadata = {
 export default function AdminLayout({ children }) {
   return (
     <div className="relative isolate flex min-h-dvh flex-col bg-background">
-      <AmbientBackground variant="subtle" className="fixed" />
+      <AmbientBackground variant="subtle" fixed />
 
       <header
         className="fx-header-scroll sticky top-0 z-40 border-b border-transparent"

@@ -195,7 +195,8 @@ export async function articleJsonLd(id, article) {
     datePublished: displayDate.toISOString(),
     dateModified: (updatedAt > displayDate ? updatedAt : displayDate).toISOString(),
     mainEntityOfPage: url,
-    image: cover ? [cover.url] : [`${siteUrl}${TEAMS[id].href}/opengraph-image`],
+    // Sans photo, l'image de partage du club : Next ajoute un suffixe à l'adresse de celles des équipes.
+    image: [cover?.url ?? `${siteUrl}/opengraph-image`],
     author: publisher,
     publisher,
   };

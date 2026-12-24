@@ -20,8 +20,11 @@ export function PageIntro({ title, text, trail = [], scene, type, className }) {
             : "gap-6 lg:pt-[calc(var(--header-height)+5rem)] lg:pb-20",
         )}
       >
-        {scene}
-        <div data-lift={scene ? "" : undefined} className="relative z-20 flex flex-col items-start gap-5 lg:gap-7">
+        {/* Écrit avant la scène, chacun dans sa case : rien ne bouge si la page s'affiche en deux fois. */}
+        <div
+          data-lift={scene ? "" : undefined}
+          className={cn("relative z-20 flex flex-col items-start gap-5 lg:gap-7", scene && "row-start-2 wide:row-start-1")}
+        >
           {trail.length > 0 && (
             <nav aria-label="Fil d'Ariane">
               <ol className="flex flex-wrap items-center text-sm font-semibold text-muted-foreground">
@@ -51,6 +54,7 @@ export function PageIntro({ title, text, trail = [], scene, type, className }) {
             </p>
           )}
         </div>
+        {scene}
       </div>
     </section>
   );

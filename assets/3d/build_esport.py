@@ -3,9 +3,10 @@
   blender --background --factory-startup --python assets/3d/build_esport.py -- <dossier de sortie> [fin]
 
 Écrit esport.blend et un .glb par objet, compressés ensuite (voir assets/3d/README.md). Avec « fin », le
-fichier Blender contient la manette très détaillée, pour en faire des images : il pèse alors 32 Mo. La forme de la manette est décrite dans pad_shape.py, en millimètres.
+fichier Blender contient la manette très détaillée, pour en faire des images : il pèse alors 32 Mo. La
+forme de la manette est décrite dans pad_shape.py, en millimètres.
 
-Unité du site : 1 pour 64 mm, la manette est alors large de 2,6. Repère de Blender : Z vers le haut,
+Unité du site : 1 pour 64 mm, la manette est alors large de 2,7. Repère de Blender : Z vers le haut,
 -Y vers le spectateur.
 """
 
@@ -18,6 +19,7 @@ import bpy
 import numpy as np
 import openvdb
 from mathutils import Vector
+from mathutils.geometry import tessellate_polygon
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).parent))
@@ -33,9 +35,9 @@ SCALE = 1 / 64
 
 # Pièces de la manette, dans l'ordre lu par le site (src/three/esport/pad.js).
 PARTS = [
-    "core", "front", "back", "gripLeft", "gripRight", "bumperLeft", "bumperRight", "triggerLeft", "triggerRight",
-    "stickLeft", "stickRight", "ringLeft", "ringRight", "cross", "keyUp", "keyRight", "keyDown", "keyLeft",
-    "start", "startRing", "pillLeft", "pillRight",
+    "core", "centre", "back", "shellLeft", "shellRight", "touchpad", "strip", "bumperLeft", "bumperRight", "triggerLeft",
+    "triggerRight", "stickLeft", "stickRight", "ringLeft", "ringRight", "cross", "keyUp", "keyRight", "keyDown", "keyLeft",
+    "start", "pillLeft", "pillRight", "mute",
 ]
 
 
@@ -157,8 +159,8 @@ def settle(field, points, rounds=3):
     return points
 
 
-def simplify(points, quads, triangles, field):
-    """Réduit le nombre de triangles sans quitter la surface."""
+def simplify(points, quads, triangles, field, care=None):
+    """Réduit le nombre de triangles sans quitter la surface. care : là où la caméra s'approche, de 0 à 1."""
     mesh = bpy.data.meshes.new("Brut")
     mesh.from_pydata(points.tolist(), [], quads.tolist())
     item = bpy.data.objects.new("Brut", mesh)
@@ -167,6 +169,13 @@ def simplify(points, quads, triangles, field):
     modifier = item.modifiers.new("Moins", "DECIMATE")
     modifier.ratio = min(1, triangles / (len(quads) * 2))
     modifier.use_collapse_triangulate = True
+    if care is not None:
+        group = item.vertex_groups.new(name="Soin")
+        levels = np.round(1 - care(points[:, 0], points[:, 1]), 1)
+        for level in np.unique(levels):
+            group.add(np.flatnonzero(levels == level).tolist(), float(level), "REPLACE")
+        modifier.vertex_group = "Soin"
+        modifier.vertex_group_factor = 1.0
     evaluated = item.evaluated_get(bpy.context.evaluated_depsgraph_get())
     low = evaluated.to_mesh()
     result = np.array([vertex.co[:] for vertex in low.vertices])
@@ -201,6 +210,87 @@ def lathe(profile, spot, segments):
     return np.array(points), faces, np.array(normals)
 
 
+def sweep(path, ups, wide, high, sides=8):
+    """Bande de lumière : un ovale qui suit un chemin, posé sur la coque."""
+    along = np.gradient(path, axis=0)
+    along /= np.linalg.norm(along, axis=1)[:, None]
+    across = np.cross(along, ups)
+    across /= np.linalg.norm(across, axis=1)[:, None]
+    ups = np.cross(across, along)
+    angles = np.pi * 2 * np.arange(sides) / sides
+    c, s = np.cos(angles)[None, :, None], np.sin(angles)[None, :, None]
+    points = (path[:, None] + c * wide * across[:, None] + s * high * ups[:, None]).reshape(-1, 3)
+    normals = (c / wide * across[:, None] + s / high * ups[:, None]).reshape(-1, 3)
+    normals /= np.linalg.norm(normals, axis=1)[:, None]
+    faces = [
+        (i * sides + j, (i + 1) * sides + j, (i + 1) * sides + (j + 1) % sides, i * sides + (j + 1) % sides)
+        for i in range(len(path) - 1) for j in range(sides)
+    ]
+    # Bouts fermés, chacun avec ses propres sommets.
+    for end, sign in ((0, -1), (len(path) - 1, 1)):
+        first = len(points)
+        points = np.concatenate((points, points[end * sides:(end + 1) * sides]))
+        normals = np.concatenate((normals, np.tile(along[end] * sign, (sides, 1))))
+        faces += [(first, first + j, first + j + 1) for j in range(1, sides - 1)]
+    return points, faces, normals
+
+
+def gather(pieces):
+    """Plusieurs morceaux en une seule pièce."""
+    points, faces, normals, first = [], [], [], 0
+    for p, f, n in pieces:
+        points.append(p)
+        normals.append(n)
+        faces += [tuple(int(i) + first for i in face) for face in f]
+        first += len(p)
+    return np.concatenate(points), faces, np.concatenate(normals)
+
+
+def strip_path(count):
+    """Contour du pavé tactile, d'un côté à l'autre en passant par le bas."""
+    reach = 7 + shape.STRIP
+    corner, base = np.array((21.94, 20.4)), 0.1974  # centre du coin rond, pente du bord
+    top = 42.4
+    side_x = lambda y: 27.6 + 0.2 * (y - 13) + shape.STRIP / 0.9806
+    arc = [corner + reach * np.array((math.cos(a), math.sin(a))) for a in np.linspace(-base, -math.pi / 2, 60)]
+    edge = [np.array((side_x(y), y)) for y in np.linspace(top, arc[0][1], 120)[:-1]]
+    x, y = np.array(edge + arc + [np.array((x, arc[-1][1])) for x in np.linspace(corner[0], 0, 60)[1:]]).T
+    # Enfoncée dans la rigole : à 1,2 mm sous la surface.
+    low, high = shape.face_z(x, y) - 10, shape.face_z(x, y) + 2
+    for _ in range(30):
+        z = (low + high) / 2
+        out = shape.body(x, y, z) > -1.2
+        low, high = np.where(out, low, z), np.where(out, z, high)
+    half = np.column_stack((x, y, low))
+    # Elle plonge dans la tranche du haut, jusqu'à la jonction avec le dos.
+    fall = np.linspace(half[0, 2] - 4.6, half[0, 2], 20)[:-1]
+    half = np.concatenate((np.column_stack((np.full(19, x[0]), np.full(19, y[0]), fall)), half))
+    path = np.concatenate((half, half[-2::-1] * (-1, 1, 1)))
+    # Pas égaux, pour des reflets réguliers.
+    steps = np.concatenate(([0], np.cumsum(np.linalg.norm(np.diff(path, axis=0), axis=1))))
+    path = np.column_stack([np.interp(np.linspace(0, steps[-1], count), steps, path[:, i]) for i in range(3)])
+    return path, gradient(shape.body, path)
+
+
+def line_path(side, count):
+    """Fil de lumière au pied d'une coque, du coin du pavé tactile au bout de la poignée."""
+    y = np.linspace(19, -70.5, count)
+    x = side * shape.edge_x(y)
+    # Dans la rainure, juste au-dessus de la pièce centrale, et toujours sous la surface.
+    low, high = shape.middle(x, y), shape.centre_z(x, y) + 0.1
+    for _ in range(30):
+        z = (low + high) / 2
+        out = shape.body(x, y, z) > -1.5
+        low, high = np.where(out, low, z), np.where(out, z, high)
+    path = np.column_stack((x, y, low))
+    return path, gradient(shape.body, path)
+
+
+def lit_core(piece, count, sides):
+    """Le cœur et ses deux fils de lumière, en une seule pièce."""
+    return gather([piece] + [sweep(*line_path(side, count), 0.72, 0.5, sides) for side in (-1, 1)])
+
+
 def ring_profile(radius, tube, height, sides=6):
     """Anneau de lumière : un cercle qui tourne autour de l'axe."""
     return [
@@ -209,44 +299,167 @@ def ring_profile(radius, tube, height, sides=6):
     ]
 
 
-def face_height(spot):
-    return float(shape.face_z(spot[0], spot[1]))
+def height(surface, spot):
+    return float(surface(np.float64(spot[0]), np.float64(spot[1])))
 
 
 def stick_profile(top):
     return [
-        (0, top + 7.9, 0, 1), (4.5, top + 8.1, -0.08, 1), (7.8, top + 8.8, -0.3, 1), (9.4, top + 9.5, -0.2, 1),
-        (10.5, top + 9.5, 0.45, 1), (11.2, top + 8.8, 1, 0.45), (11.35, top + 7.6, 1, 0), (11.1, top + 6.4, 1, -0.4),
-        (10.2, top + 5.6, 0.5, -1), (8.0, top + 5.1, 0.2, -1), (6.6, top + 4.2, 0.8, -0.7), (6.2, top + 2.4, 1, 0),
-        (6.3, top - 0.6, 1, 0.1), (7.6, top - 2.2, 0.75, 0.75), (10.6, top - 3.6, 0.5, 0.9), (12.9, top - 6.2, 0.8, 0.5),
+        (0, top + 7.3, 0, 1), (4.0, top + 7.4, -0.06, 1), (6.2, top + 7.8, -0.35, 1), (7.4, top + 8.6, -0.55, 1),
+        (8.4, top + 9.15, -0.2, 1), (9.3, top + 9.0, 0.5, 1), (10.0, top + 8.2, 1, 0.45), (10.2, top + 7.2, 1, 0),
+        (9.9, top + 6.2, 1, -0.5), (8.9, top + 5.5, 0.4, -1), (7.2, top + 5.0, 0.3, -1), (6.3, top + 3.9, 0.9, -0.5),
+        (6.1, top + 2.0, 1, 0), (6.6, top - 0.4, 0.9, 0.4), (8.4, top - 1.9, 0.6, 0.8), (10.6, top - 3.6, 0.7, 0.7), (12.2, top - 6.6, 0.95, 0.3),
     ]
 
 
-def key_profile(top, radius, rise):
-    return [
-        (0, top + rise, 0, 1), (radius * 0.6, top + rise - 0.12, 0.08, 1), (radius - 1.1, top + rise - 0.4, 0.3, 1),
-        (radius - 0.3, top + rise - 1.0, 0.85, 0.6), (radius, top + rise - 1.8, 1, 0.1), (radius, top - 5, 1, 0),
+def rays(outline, centre, count):
+    """Rayons à lancer depuis le centre d'une touche, plus serrés là où son contour tourne."""
+    fine = np.linspace(0, 2 * math.pi, 1441)
+    loop = contour(outline, centre, fine[:-1], 0)
+    loop = np.concatenate((loop, loop[:1]))
+    pieces = np.diff(loop, axis=0)
+    heading = np.unwrap(np.arctan2(pieces[:, 1], pieces[:, 0]))
+    bend = np.abs(np.diff(heading, append=heading[0] + 2 * math.pi))
+    length = np.linalg.norm(pieces, axis=1)
+    weight = np.concatenate(([0], np.cumsum(0.3 * length / length.sum() + 0.7 * bend / bend.sum())))
+    return np.interp(np.arange(count) / count * weight[-1], weight, fine)
+
+
+def contour(outline, centre, angles, level):
+    """Points du contour décalé de level millimètres vers l'extérieur."""
+    c, s = np.cos(angles), np.sin(angles)
+    low, high = np.zeros(len(angles)), np.full(len(angles), 20.0)
+    for _ in range(40):
+        r = (low + high) / 2
+        out = outline(centre[0] + r * c, centre[1] + r * s) > level
+        low, high = np.where(out, low, r), np.where(out, r, high)
+    return np.column_stack((centre[0] + low * c, centre[1] + low * s))
+
+
+def stack(rings, caps):
+    """Assemble des anneaux de même nombre de points. Chacun : points, normales. caps : dernier fermé."""
+    points, normals = (np.concatenate([ring[i] for ring in rings]) for i in range(2))
+    count = len(rings[0][0])
+    faces = [
+        (k * count + i, (k + 1) * count + i, (k + 1) * count + (i + 1) % count, k * count + (i + 1) % count)
+        for k in range(len(rings) - 1) if rings[k][2] == rings[k + 1][2] for i in range(count)
     ]
+    first = (len(rings) - 1) * count
+    return points, faces + [tuple(first + i for i in cap) for cap in caps], normals
 
 
-def cross_field(x, y, z):
-    top = face_height(shape.CROSS)
-    r = np.sqrt((x - shape.CROSS[0]) ** 2 + (y - shape.CROSS[1]) ** 2)
-    # Branches relevées aux extrémités, creux au milieu.
-    lid = z - (top + 1.0 + 0.011 * r * r)
-    d = shape.smax(shape.cross_2d(x, y), lid, 1.7)
-    dip = np.sqrt(r * r + (z - top - 9.4) ** 2) - 8.8
-    return np.maximum(shape.smax(d, -dip, 1.0), top - 4 - z)
+def slope(surface, x, y, e=0.05):
+    """Normale d'une surface donnée par sa hauteur."""
+    n = np.column_stack((surface(x - e, y) - surface(x + e, y), surface(x, y - e) - surface(x, y + e), np.full(len(x), 2 * e)))
+    return n / np.linalg.norm(n, axis=1)[:, None]
 
 
-def pill_field(spot):
-    top = face_height(spot)
-    return lambda x, y, z: np.maximum(shape.smax(shape.pill_2d(x, y, spot), z - top - 0.9, 1.0), top - 4 - z)
+def button(outline, centre, base, lid, edge, count):
+    """Touche découpée dans un contour : collerette cachée sous la coque, flanc, bord arrondi, dessus.
+
+    base et lid : hauteur de la coque et du dessus de la touche.
+    """
+    angles = rays(outline, centre, count)
+
+    def ring(level, height, tip, group):
+        p = contour(outline, centre, angles, level)
+        x, y = p[:, 0], p[:, 1]
+        e = 0.05
+        side = np.column_stack((outline(x + e, y) - outline(x - e, y), outline(x, y + e) - outline(x, y - e), np.zeros(len(x))))
+        side /= np.maximum(np.linalg.norm(side, axis=1), 1e-9)[:, None]
+        n = side * math.cos(tip) + slope(lid, x, y) * math.sin(tip)
+        return np.column_stack((x, y, height(x, y))), n / np.linalg.norm(n, axis=1)[:, None], group
+
+    under = lambda x, y: base(x, y) - 2.8
+    rings = [ring(1.4, under, math.pi / 2, 0), ring(0, under, math.pi / 2, 0), ring(0, under, 0, 1)]
+    for turn_ in (0, 0.5, 1):
+        a = turn_ * math.pi / 2
+        rings.append(ring(edge * (math.cos(a) - 1), lambda x, y, a=a: lid(x, y) - edge * (1 - math.sin(a)), a, 1))
+    points, faces, normals = stack(rings, [])
+    # Dessus : un éventail depuis le centre.
+    top, last = len(points), len(points) - count
+    x, y = np.array([centre[0]]), np.array([centre[1]])
+    points = np.concatenate((points, np.column_stack((x, y, lid(x, y)))))
+    normals = np.concatenate((normals, slope(lid, x, y)))
+    return points, faces + [(last + i, last + (i + 1) % count, top) for i in range(count)], normals
 
 
-HALF = 89.0
-FULL = ((-HALF, HALF), (-78, 50), (-46, 22))
-RIGHT = ((-0.6, HALF), (-78, 50), (-46, 22))
+def round_key(spot, count):
+    """Touche ronde, à peine bombée. Elle se couche un peu selon la pente de la coque."""
+    reach = shape.KEY + 1
+    lean = [
+        (height(shape.skin_z, (spot[0] + a, spot[1] + b)) - height(shape.skin_z, (spot[0] - a, spot[1] - b))) / (2 * reach)
+        for a, b in ((reach, 0), (0, reach))
+    ]
+    top = height(shape.skin_z, spot) + 1.9
+
+    def lid(x, y):
+        dx, dy = x - spot[0], y - spot[1]
+        return top + 0.7 * (lean[0] * dx + lean[1] * dy) - 0.012 * (dx * dx + dy * dy)
+
+    return button(lambda x, y: shape.disc(x, y, spot, shape.KEY), spot, shape.skin_z, lid, 1.3, count)
+
+
+def cross(count):
+    """Croix directionnelle : quatre touches, chacune relevée vers le bout."""
+    lid = lambda x, y: shape.skin_z(x, y) + 0.8 + 0.006 * ((x - shape.CROSS[0]) ** 2 + (y - shape.CROSS[1]) ** 2)
+    keys = []
+    for dx, dy in ((0, 1), (1, 0), (0, -1), (-1, 0)):
+        # Repère de la branche : v vers le bout, u en travers.
+        branch = lambda x, y, a=dx, b=dy: shape.arrow_2d(
+            (x - shape.CROSS[0]) * b - (y - shape.CROSS[1]) * a, (x - shape.CROSS[0]) * a + (y - shape.CROSS[1]) * b)
+        centre = (shape.CROSS[0] + dx * 9, shape.CROSS[1] + dy * 9)
+        keys.append(button(branch, centre, shape.skin_z, lid, 1.2, count))
+    return gather(keys)
+
+
+def cut(polygon, lid, edge):
+    """Plaque taillée à angles vifs : chaque côté a ses propres reflets."""
+    # Longs côtés découpés : la plaque épouse la surface, et l'ombre des flancs reste régulière.
+    polygon = np.array([
+        np.add(a, np.subtract(b, a) * k / parts)
+        for a, b in zip(polygon, polygon[1:] + polygon[:1])
+        for parts in [max(1, round(math.dist(a, b) / 1.6))] for k in range(parts)
+    ])
+    if np.sum(polygon[:, 0] * np.roll(polygon[:, 1], -1) - np.roll(polygon[:, 0], -1) * polygon[:, 1]) < 0:
+        polygon = polygon[::-1]
+    along = np.roll(polygon, -1, 0) - polygon
+    along /= np.linalg.norm(along, axis=1)[:, None]
+    out = np.column_stack((along[:, 1], -along[:, 0]))
+    before = np.roll(out, 1, 0)
+    mitre = (out + before) / (1 + np.einsum("ij,ij->i", out, before))[:, None]
+    inner = polygon - mitre * edge
+    level = lambda p, drop: np.column_stack((p, lid(p[:, 0], p[:, 1]) - drop))
+    outer_low, outer_top, top = level(polygon, 5.0), level(polygon, edge), level(inner, 0)
+    points, faces, normals = [], [], []
+    for i in range(len(polygon)):
+        j = (i + 1) % len(polygon)
+        wall = np.array((*out[i], 0.0))
+        bevel = np.array((*out[i], 1.0)) / math.sqrt(2)
+        for a, b, n in ((outer_low, outer_top, wall), (outer_top, top, bevel)):
+            faces.append(tuple(len(points) + k for k in range(4)))
+            points += [a[i], a[j], b[j], b[i]]
+            normals += [n] * 4
+    first = len(points)
+    points += list(top)
+    normals += list(slope(lid, top[:, 0], top[:, 1]))
+    flat = [Vector((x, y, 0)) for x, y in inner]
+    faces += [tuple(first + i for i in face) for face in tessellate_polygon([flat])]
+    return np.array(points), faces, np.array(normals)
+
+
+def crown_button(count):
+    """Bouton du milieu : la couronne du club, taillée comme un bijou, et son bandeau."""
+    place = lambda u, v: ((u - 32) * shape.CROWN_SCALE + shape.START[0], (32 - v) * shape.CROWN_SCALE + shape.START[1])
+    lid = lambda x, y: shape.centre_z(x, y) + 1.1
+    u = np.linspace(-19.3, 19.3, count)
+    band = [(32 + a, shape.band_v(a) - 1.8) for a in u] + [(32 + a, shape.band_v(a) + 1.8) for a in u[::-1]]
+    return gather([cut([place(*p) for p in shape.CROWN], lid, 0.55), cut([place(*p) for p in band], lid, 0.28)])
+
+
+HALF = 90.0
+FULL = ((-HALF, HALF), (-80, 50), (-46, 22))
+RIGHT = ((-0.6, HALF), (-80, 50), (-46, 22))
 
 
 def side(field, sign):
@@ -254,7 +467,7 @@ def side(field, sign):
     return lambda x, y, z: field(x * sign, y, z)
 
 
-def sculpted(field, box, triangles, step=0.5, mirror=False):
+def sculpted(field, box, triangles, step=0.5, mirror=False, care=None):
     """Pièce sculptée, en deux versions : légère pour le site, fine pour les images."""
     points, quads = largest(*sculpt(field, box, step))
     if mirror:
@@ -263,7 +476,7 @@ def sculpted(field, box, triangles, step=0.5, mirror=False):
     else:
         surface = field
     points = settle(surface, points, 2)
-    light, faces = simplify(points, quads, triangles, surface)
+    light, faces = simplify(points, quads, triangles, surface, care)
     return {
         "light": (light, faces, gradient(surface, light)),
         "fine": (points, quads, gradient(surface, points, 0.12)),
@@ -271,31 +484,45 @@ def sculpted(field, box, triangles, step=0.5, mirror=False):
 
 
 def turned(profile, spot, segments):
-    light = lathe(profile, spot, segments)
-    return {"light": light, "fine": lathe(profile, spot, 160)}
+    return {"light": lathe(profile, spot, segments), "fine": lathe(profile, spot, 160)}
+
+
+def both(build, light, fine):
+    return {"light": build(light), "fine": build(fine)}
 
 
 def build_parts():
-    tops = {spot: face_height(spot) for spot in (*shape.STICKS, *shape.KEYS, shape.START)}
+    # La caméra plonge vers la couronne à la fin de la page : ses abords gardent plus de détails.
+    crowned = lambda x, y: 0.9 * np.exp(-((x / 11) ** 2 + ((y + 7) / 12) ** 2) ** 2)
+    # Même soin au bord des trous des touches, pour qu'ils restent ronds.
+    pierced = lambda x, y: 0.75 * np.exp(-((shape.shell_holes(x, y) / 1.6) ** 2))
+    core = sculpted(shape.core, FULL, 1500, 0.6)
     parts = {
-        "core": sculpted(shape.core, FULL, 2400),
-        "front": sculpted(shape.front_shell, ((-72, 72), (-34, 46), (-10, 18)), 4200, 0.4),
-        "back": sculpted(shape.back_shell, FULL, 1700),
+        "core": {"light": lit_core(core["light"], 40, 6), "fine": lit_core(core["fine"], 300, 24)},
+        "centre": sculpted(shape.centre, ((-78, 78), (-80, 48), (-44, 20)), 4000, 0.45, care=crowned),
+        "back": sculpted(shape.back_shell, FULL, 2100),
+        "shellLeft": sculpted(shape.shells, ((-HALF, -22), (-80, 48), (-40, 18)), 2300, 0.4, care=pierced),
+        "shellRight": sculpted(shape.shells, ((22, HALF), (-80, 48), (-40, 18)), 2300, 0.4, care=pierced),
+        "touchpad": sculpted(shape.touchpad, ((-40, 40), (8, 50), (-14, 20)), 520, 0.4),
     }
-    for name, field, triangles in (("grip", shape.grip, 900), ("bumper", shape.bumper, 420), ("trigger", shape.trigger, 420)):
+    for name, field, triangles in (("bumper", shape.bumper, 440), ("trigger", shape.trigger_piece, 520)):
         parts[f"{name}Right"] = sculpted(field, RIGHT, triangles)
         parts[f"{name}Left"] = sculpted(field, RIGHT, triangles, mirror=True)
+    parts["strip"] = {"light": sweep(*strip_path(58), 1.15, 0.8), "fine": sweep(*strip_path(400), 1.15, 0.8, 32)}
     for name, spot in (("Left", shape.STICKS[0]), ("Right", shape.STICKS[1])):
-        parts[f"stick{name}"] = turned(stick_profile(tops[spot]), spot, 32)
-        parts[f"ring{name}"] = turned(ring_profile(shape.WELL + 0.35, 0.8, tops[spot] - 0.45), spot, 44)
+        top = height(shape.centre_z, spot)
+        parts[f"stick{name}"] = turned(stick_profile(top), spot, 34)
+        parts[f"ring{name}"] = turned(ring_profile(shape.WELL - 0.1, 0.62, top - 1.5), spot, 60)
     for name, spot in zip(("keyUp", "keyRight", "keyDown", "keyLeft"), shape.KEYS):
-        parts[name] = turned(key_profile(tops[spot], shape.KEY, 1.9), spot, 26)
-    parts["start"] = turned(key_profile(tops[shape.START], shape.START_KEY, 1.5), shape.START, 56)
-    parts["startRing"] = turned(ring_profile(shape.START_KEY + 1.15, 0.7, tops[shape.START] - 0.1), shape.START, 72)
-    cx, cy = shape.CROSS
-    parts["cross"] = sculpted(cross_field, ((cx - 15, cx + 15), (cy - 15, cy + 15), (6, 20)), 620, 0.22)
+        parts[name] = both(lambda count, at=spot: round_key(at, count), 28, 160)
+    parts["cross"] = both(cross, 24, 160)
+    parts["start"] = both(crown_button, 9, 60)
+    low = lambda x, y: shape.centre_z(x, y) + 0.7
+    parts["mute"] = both(lambda count: button(shape.mute_2d, shape.MUTE, shape.centre_z, low, 0.6, count), 18, 120)
     for name, spot in (("pillLeft", shape.PILLS[0]), ("pillRight", shape.PILLS[1])):
-        parts[name] = sculpted(pill_field(spot), ((spot[0] - 8, spot[0] + 8), (spot[1] - 4, spot[1] + 4), (6, 18)), 130, 0.22)
+        pill = lambda x, y, at=spot: shape.pill_2d(x, y, at, 2.2, 2.4)
+        lid = lambda x, y: shape.skin_z(x, y) + 0.8
+        parts[name] = both(lambda count, f=pill, at=spot: button(f, at, shape.skin_z, lid, 0.9, count), 20, 120)
     return parts
 
 
@@ -307,6 +534,9 @@ def build_pad(parts):
         p, f, n = parts[name]["light"]
         # Lumière reçue par pas de 1/64 : assez fin pour l'œil.
         light = np.round(occlusion(p, n) * 64) / 64
+        if name == "core":
+            # Montée, la manette ne montre du cœur que ses deux fils de lumière, juste sous la surface.
+            light = np.where(shape.body(p[:, 0], p[:, 1], p[:, 2]) > -3.9, 1.0, 0.0)
         points.append(p)
         normals.append(n)
         faces += [tuple(int(i) + start for i in face) for face in f]

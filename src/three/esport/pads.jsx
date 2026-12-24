@@ -1,25 +1,27 @@
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { CanvasTexture, Color, DoubleSide, NoColorSpace, ShaderMaterial, Vector3 } from "three";
-import { CROWN_MARK } from "@/components/site/marks";
 import { frames, paints, poseOf, uTime } from "../frame";
 import { axisAngle, multiply } from "../math";
-import { useMatcaps, useModel } from "../models";
+import { useMatcap, useModel } from "../models";
 import { CUT_FRAGMENT, CUT_VERTEX, MATCAP } from "../shaders";
 import { live } from "./life";
-import { CENTRE, PARTS } from "./pad";
+import { CENTRE, PARTS, SPOTS } from "./pad";
 
 const COUNT = PARTS.length;
-const LIGHTS = ["ringLeft", "ringRight", "startRing"];
-const ICONS = ["keyUp", "keyRight", "keyDown", "keyLeft", "start"];
+const LIGHTS = ["strip", "ringLeft", "ringRight"];
+const SHELL = ["back", "shellLeft", "shellRight", "touchpad"];
+const ICONS = ["keyUp", "keyRight", "keyDown", "keyLeft", "cross"];
 
-// Matière de chaque pièce : -1 cœur, 0 lumière, 1 coque, 2 poignée, 3 plastique brillant, 4 gomme.
+// Matière de chaque pièce : -1 cœur, 0 lumière, 1 coque, 2 pièce centrale, 3 plastique brillant, 4 gomme,
+// 5 couronne allumée.
 const kindOf = (name) => {
   if (name === "core") return -1;
   if (LIGHTS.includes(name)) return 0;
-  if (name === "front" || name === "back") return 1;
-  if (name.startsWith("grip")) return 2;
-  return name.startsWith("stick") ? 4 : 3;
+  if (SHELL.includes(name)) return 1;
+  if (name === "centre") return 2;
+  if (name.startsWith("stick")) return 4;
+  return name === "start" ? 5 : 3;
 };
 
 const vertexShader = /* glsl */ `
@@ -71,14 +73,25 @@ const fragmentShader = /* glsl */ `
   ${MATCAP}
   ${CUT_FRAGMENT}
 
-  // Lumière qui déborde des anneaux et de la jointure sur la coque. Mêmes places que dans le modèle.
-  float spill(vec3 p) {
-    vec2 at = p.xy - vec2(${(-CENTRE[0]).toFixed(4)}, ${(-CENTRE[1]).toFixed(4)});
-    float start = abs(length(at - vec2(0.0, 0.3203)) - 0.165);
-    float sticks = abs(length(vec2(abs(at.x) - 0.3984, at.y + 0.1406)) - 0.221);
-    float seam = abs(length(at - vec2(0.0, 0.5625)) - 1.1016);
-    float front = smoothstep(-0.02, 0.12, p.z);
-    return front * (0.5 * exp(-start * 19.0) + 0.42 * exp(-sticks * 19.0)) + 0.34 * exp(-seam * 26.0);
+  // Lumière qui déborde sur la coque : bande du pavé tactile, puits des sticks, pied des coques. En
+  // millimètres, avec les mêmes formules que le modèle (pad_shape.py).
+  float spill(vec2 at, float front) {
+    float s = abs(at.x);
+    vec2 q = vec2((s - 27.6 - 0.2 * (at.y - 13.0)) * 0.9806, 13.4 - at.y) + 7.0;
+    float strip = abs(length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 8.45);
+    float sticks = abs(length(vec2(s - 27.0, at.y + 3.5)) - 12.4);
+    float t = max(18.0 - at.y, 0.0);
+    float line = abs(s - 30.6 - 0.2 * max(at.y - 18.0, 0.0) - 44.0 * (1.0 - exp(-t * t / (t + 10.0) / 48.0))) * 0.86;
+    return front * (0.6 * exp(-strip * 0.3) + 0.26 * exp(-sticks * 0.34) + 0.3 * exp(-line * 0.42));
+  }
+
+  // Grille du haut-parleur, sous le pavé tactile : cinq trous puis quatre, en quinconce.
+  float speaker(vec2 at) {
+    float low = step(at.y, 6.7);
+    float x = at.x + 1.55 * low;
+    vec2 cell = vec2((fract(x / 3.1 + 0.5) - 0.5) * 3.1, at.y - mix(8.0, 5.4, low));
+    float px = fwidth(at.x) + fwidth(at.y);
+    return (1.0 - smoothstep(0.8, 0.95 + px, length(cell))) * step(abs(at.x), 7.7 - 1.55 * low);
   }
 
   // Coeur à nu : ambre profond, parcouru de veines en nid d'abeille où le courant se propage.
@@ -99,39 +112,53 @@ const fragmentShader = /* glsl */ `
     vec3 n = normalize(vNormal2);
     vec3 v = normalize(vView);
     vec2 point = matcapPoint(n, v);
-    // Vague de lumière partie du bouton Start.
-    float wave = length(vRest.xy - vec2(0.0, 0.46)) - uSurge * 2.4;
+    // Vague de lumière partie de la couronne.
+    float wave = length(vRest.xy - vec2(${SPOTS.start[0].toFixed(3)}, ${SPOTS.start[1].toFixed(3)})) - uSurge * 2.4;
     float light = uLight + 1.1 * exp(-wave * wave * 26.0) * (1.0 - uSurge);
     vec3 color;
+    vec2 at = (vRest.xy + vec2(${CENTRE[0].toFixed(4)}, ${CENTRE[1].toFixed(4)})) * 64.0;
+    float front = smoothstep(-0.02, 0.12, vRest.z + 0.3 * smoothstep(0.0, -0.9, vRest.y));
 
     float heart = max(dot(n, v), 0.0);
     if (vKind < 0.5) {
       // Pièces lumineuses : blanches au milieu, colorées au bord.
       float power = vKind < -0.5 ? uCore : light;
       color = mix(uGlow, vec3(1.0), 0.5 * heart * heart * min(power, 1.0)) * (0.16 + 0.92 * power);
-      if (vKind < -0.5 && uJoined < 1.0) color = mix(energy(vRest, heart) * uCore, color, uJoined);
+      if (vKind < -0.5) {
+        // Montée, la manette ne laisse voir du coeur que les deux fils au pied des coques.
+        color *= vOpen;
+        if (uJoined < 1.0) color = mix(energy(vRest, heart) * uCore, color, uJoined);
+      }
+    } else if (vKind > 4.5) {
+      // La couronne du club, à la place du bouton d'accueil : en or allumé, avec ses reflets.
+      float power = 0.2 + 0.8 * min(light, 1.1) + 0.35 * vLit;
+      color = mix(uGlow, vec3(1.0), min(0.3 * heart * heart + 0.45 * vLit, 0.8)) * power * mix(0.55, 1.0, vOpen);
+      color += 0.35 * texture2D(uGloss, point).rgb;
     } else {
       bool gloss = vKind > 2.5 && vKind < 3.5;
-      color = gloss ? texture2D(uGloss, point).rgb : texture2D(uBody, point).rgb;
+      bool satin = vKind > 1.5 && vKind < 2.5;
+      // Coque mate, pièce centrale et touches en noir plus brillant.
+      color = gloss || satin ? texture2D(uGloss, point).rgb : texture2D(uBody, point).rgb;
       // Plus de contraste : une coque bien noire, des reflets francs.
-      if (!gloss) color *= mix(1.0, 0.3 + 1.5 * color.r, uDeep);
+      if (satin) color *= 0.8 * (1.0 - 0.8 * speaker(at) * front);
+      else if (!gloss) color *= mix(1.0, 0.3 + 1.5 * color.r, uDeep);
       if (vKind > 3.5) color *= 0.8;
-      else if (vKind > 1.5 && vKind < 2.5) {
-        // Grain des poignées, visible de près seulement.
+      else if (!gloss && !satin) {
+        // Grain des poignées, au dos et visible de près seulement.
         vec2 p = vRest.xy * 34.0;
         float near = 1.0 - smoothstep(0.15, 0.45, max(fwidth(p.x), fwidth(p.y)));
         vec2 cell = fract(vec2(p.x + p.y, p.x - p.y)) - 0.5;
-        color *= 0.84 - 0.26 * near * smoothstep(0.24, 0.1, length(cell));
+        color *= 1.0 - 0.26 * near * (1.0 - front) * smoothstep(0.1, -0.2, vRest.y) * smoothstep(0.24, 0.1, length(cell));
       }
       // Creux entre les pièces : à l'ombre quand la manette est montée.
       color *= mix(1.0, vOpen, 0.25 + 0.7 * uJoined);
-      // La coque reste noire : au-delà de sa pleine lumière, seuls les anneaux éblouissent.
-      if (!gloss) color += uGlow * spill(vRest) * min(light, 1.05) * uJoined * (0.35 + 0.65 * vOpen);
+      // La coque reste noire : au-delà de sa pleine lumière, seules les bandes éblouissent.
+      if (!gloss) color += uGlow * spill(at, front) * min(light, 1.05) * uJoined * (0.35 + 0.65 * vOpen);
       else {
         float touched = vLit;
         if (vIcon.z > -0.5 && max(abs(vIcon.x), abs(vIcon.y)) < 1.0) {
-          vec2 at = vec2((vIcon.x * 0.5 + 0.5 + vIcon.z) / ${ICONS.length}.0, vIcon.y * 0.5 + 0.5);
-          float icon = texture2D(uIcons, at).a;
+          vec2 place = vec2((vIcon.x * 0.5 + 0.5 + vIcon.z) / ${ICONS.length}.0, vIcon.y * 0.5 + 0.5);
+          float icon = texture2D(uIcons, place).a;
           color = mix(color, mix(uGlow, vec3(1.0), 0.75 * touched), icon * min(light, 1.0) * (0.62 + 0.38 * touched));
         }
         color += uGlow * touched * (0.2 + 0.3 * heart);
@@ -141,14 +168,13 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
-// Icônes des touches, tirées du logo et des deux sports : étoile, éclair, ballon, pierre, couronne.
-// Dessinées dans un carré de 64.
+// Dessins des touches, au trait, et flèches de la croix. Tracés dans un carré de 64.
 const DRAWINGS = [
-  "M32 9L38.6 24.4L55.3 25.9L42.7 36.9L46.5 53.2L32 44.6L17.5 53.2L21.3 36.9L8.7 25.9L25.4 24.4Z",
-  "M37.5 7L15 36H29.5L26 57L49 27H34.5Z",
-  "M32 8.5C45 8.5 55.5 19 55.5 32S45 55.5 32 55.5S8.5 45 8.5 32S19 8.5 32 8.5ZM32 21L21.6 28.6L25.6 40.8H38.4L42.4 28.6Z",
-  "M32 7L57 32L32 57L7 32ZM32 20.5L20.5 32L32 43.5L43.5 32Z",
-  CROWN_MARK,
+  "M32 11L53 47.5H11Z",
+  "M53 32A21 21 0 1 1 11 32A21 21 0 1 1 53 32Z",
+  "M14 14L50 50M50 14L14 50",
+  "M13.5 13.5H50.5V50.5H13.5Z",
+  "M32 7L35.4 12.4H28.6ZM57 32L51.6 35.4V28.6ZM32 57L28.6 51.6H35.4ZM7 32L12.4 28.6V35.4Z",
 ];
 
 function iconSheet() {
@@ -158,10 +184,15 @@ function iconSheet() {
   canvas.height = cell;
   const context = canvas.getContext("2d");
   DRAWINGS.forEach((path, index) => {
-    // Une marge autour de l'icône, plus large sur les touches rondes.
-    const scale = (cell / 64) * (index === 4 ? 0.72 : 0.6);
+    // La croix occupe toute sa case, les touches rondes gardent une marge.
+    const cross = index === 4;
+    const scale = (cell / 64) * (cross ? 1 : 0.62);
     context.setTransform(scale, 0, 0, scale, index * cell + cell / 2 - 32 * scale, cell / 2 - 32 * scale);
-    context.fill(new Path2D(path), "evenodd");
+    context.lineWidth = 5.5;
+    context.lineJoin = "round";
+    context.lineCap = "round";
+    if (cross) context.fill(new Path2D(path));
+    else context.stroke(new Path2D(path));
   });
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = NoColorSpace;
@@ -197,7 +228,9 @@ const COLD = { value: new Color(0.86, 0.93, 1) };
 // Les deux manettes : la nôtre, graphite et ambre, et celle de l'adversaire, blanche.
 export function Pads() {
   const model = useModel("pad");
-  const [graphite, white, black] = useMatcaps("graphite", "white", "black");
+  const graphite = useMatcap("graphite");
+  const white = useMatcap("white");
+  const black = useMatcap("black");
   const own = useRef(null);
   const rival = useRef(null);
 
@@ -302,7 +335,7 @@ const seat = new Vector3();
 
 export function Crown() {
   const geometry = useModel("crown-esport");
-  const [gold] = useMatcaps("gold");
+  const gold = useMatcap("gold");
   const mesh = useRef(null);
   const material = useMemo(
     () =>

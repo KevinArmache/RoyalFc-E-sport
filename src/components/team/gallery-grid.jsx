@@ -1,20 +1,17 @@
-"use client";
-
 import { PlayIcon } from "lucide-react";
 import { reveal } from "@/components/fx/reveal";
 import { CmsImage } from "@/components/team/cms-image";
 import { ExampleBadge, exampleProps } from "@/components/team/example-badge";
-import { isVideo, labelOf, previewOf, ratioOf, useMediaViewer } from "@/components/team/media-viewer";
+import { MediaViewer } from "@/components/team/media-viewer";
+import { isVideo, labelOf, previewOf, ratioOf } from "@/lib/media";
 
 // Galerie : des rangées de même hauteur, sans recadrer les photos, puis un affichage plein écran que
 // l'on fait glisser. items : [{ id, media, caption, date, isExample }].
 export function GalleryGrid({ team, items }) {
-  const { gridRef, open, viewer } = useMediaViewer({ team, items, label: "Galerie en plein écran" });
-
   return (
-    <>
-      <ul ref={gridRef} className="flex flex-wrap gap-2 [--row:8.5rem] after:grow-[999] after:content-[''] sm:gap-3 sm:[--row:15rem] xl:[--row:20rem]">
-        {items.map((item, position) => {
+    <MediaViewer team={team} items={items} label="Galerie en plein écran">
+      <ul className="flex flex-wrap gap-2 [--row:8.5rem] after:grow-[999] after:content-[''] sm:gap-3 sm:[--row:15rem] xl:[--row:20rem]">
+        {items.map((item) => {
           const ratio = ratioOf(item);
           const preview = previewOf(item);
           return (
@@ -22,12 +19,12 @@ export function GalleryGrid({ team, items }) {
               key={item.id}
               {...exampleProps(item)}
               {...reveal}
-              className="max-w-full"
+              className="relative max-w-full"
               style={{ flexGrow: ratio, flexBasis: `calc(var(--row) * ${ratio.toFixed(3)})` }}
             >
               <button
                 type="button"
-                onClick={() => open(position)}
+                data-open=""
                 aria-label={`Agrandir : ${labelOf(item)}`}
                 className="group relative block w-full overflow-hidden rounded-md bg-surface-strong sm:rounded-lg"
                 style={{ aspectRatio: ratio }}
@@ -46,13 +43,12 @@ export function GalleryGrid({ team, items }) {
                     <PlayIcon className="size-6 fill-current" />
                   </span>
                 )}
-                <ExampleBadge show={item.isExample} className="absolute top-2 left-2 border-transparent bg-background sm:top-3 sm:left-3" />
               </button>
+              <ExampleBadge show={item.isExample} className="pointer-events-none absolute top-2 left-2 border-transparent bg-background sm:top-3 sm:left-3" />
             </li>
           );
         })}
       </ul>
-      {viewer}
-    </>
+    </MediaViewer>
   );
 }

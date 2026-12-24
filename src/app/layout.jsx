@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
+import { WifiOffIcon } from "lucide-react";
 import { FxRuntime } from "@/components/fx/fx-runtime";
 import { OfflineNotice } from "@/components/offline-notice";
 import { ThemeSync } from "@/components/theme-sync";
@@ -13,9 +14,11 @@ const geistSans = Geist({
   subsets: ["latin"],
 });
 
+// Dashboard et référence d'une erreur : téléchargée seulement si la page l'utilise.
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  preload: false,
 });
 
 // Le nom du site se change dans les réglages du dashboard.
@@ -50,10 +53,11 @@ export const viewport = {
 
 // Avant le premier affichage : couleurs de la section et thème choisi. La classe fx masque les
 // éléments à faire apparaître au défilement ; si le JavaScript ne démarre pas dans les
-// 4 secondes, elle est retirée pour que le contenu reste visible. La classe fx-first (voir
-// globals.css) ne sert qu'à l'arrivée en haut d'une page : un lien vers un chapitre ou un
-// rechargement a besoin tout de suite de la hauteur exacte.
-const headScript = `try{${appearanceScript}}catch(e){}(function(r){r.classList.add("fx");if(!location.hash&&performance.getEntriesByType("navigation")[0]?.type==="navigate")r.classList.add("fx-first");setTimeout(function(){if(!window.__fxReady)r.classList.remove("fx")},4000)})(document.documentElement)`;
+// 4 secondes, elle est retirée pour que le contenu reste visible. Les classes fx-first et fx-wait (voir
+// globals.css) ne servent qu'à l'arrivée en haut d'une page : un lien vers un chapitre ou un
+// rechargement a besoin tout de suite de la hauteur exacte. fx-wait demande un navigateur qui sait animer
+// content-visibility : l'essai le vérifie, car un ancien Safari cacherait des blocs pour rien.
+const headScript = `try{${appearanceScript}}catch(e){}(function(r){r.classList.add("fx");setTimeout(function(){if(!window.__fxReady)r.classList.remove("fx")},4000);if(location.hash||performance.getEntriesByType("navigation")[0]?.type!=="navigate")return;r.classList.add("fx-first");var a=r.animate({contentVisibility:["hidden","hidden"]},1000);if(getComputedStyle(r).contentVisibility==="hidden")r.classList.add("fx-wait");a.cancel()})(document.documentElement)`;
 
 export default function RootLayout({ children }) {
   return (
@@ -76,7 +80,7 @@ export default function RootLayout({ children }) {
         </a>
         {children}
         <div aria-hidden="true" className="fx-grain" />
-        <OfflineNotice />
+        <OfflineNotice icon={<WifiOffIcon aria-hidden="true" className="size-4 shrink-0" />} />
         <FxRuntime />
         <Suspense fallback={null}>
           <ThemeSync />

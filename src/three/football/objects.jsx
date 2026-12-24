@@ -4,7 +4,7 @@ import {
   CircleGeometry, DoubleSide, DynamicDrawUsage, InstancedBufferAttribute, Matrix4, Quaternion, ShaderMaterial, Vector3,
 } from "three";
 import { frames, paints, poseOf } from "../frame";
-import { useMatcaps, useModel } from "../models";
+import { useMatcap, useModel } from "../models";
 import { MATCAP } from "../shaders";
 import { lerp, smooth } from "../math";
 import { CLUB, LANE, PITCH, RIVALS } from "./poses";
@@ -50,7 +50,8 @@ const inkFragment = /* glsl */ `
 `;
 
 function useInkMaterial(stripe = 0) {
-  const [white, black] = useMatcaps("white", "black");
+  const white = useMatcap("white");
+  const black = useMatcap("black");
   return useMemo(
     () =>
       new ShaderMaterial({
@@ -249,7 +250,7 @@ const chromeFragment = /* glsl */ `
 
 export function Crown() {
   const geometry = useModel("crown");
-  const [chrome] = useMatcaps("chrome");
+  const chrome = useMatcap("chrome");
   const mesh = useRef(null);
   const material = useMemo(
     () =>
